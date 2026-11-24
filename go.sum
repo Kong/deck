@@ -251,8 +251,8 @@ github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnr
 github.com/json-iterator/go v1.1.12/go.mod h1:e30LSqwooZae/UwlEbR2852Gd8hjQvJoHmT4TnhNGBo=
 github.com/kong/go-apiops v0.4.8 h1:2+vmKZa7QTmqV6ByCJ2udhkcbxHcd5jZTV0Edvpilws=
 github.com/kong/go-apiops v0.4.8/go.mod h1:sJIyCNqF7QHQn/TnjGPf5MfKZJ6AM/1c+hsCNaHpMmg=
-github.com/kong/go-database-reconciler v1.43.3 h1:g+sRuczHFQymUow4o250bwEnHIeSMMG4IDu1K2pXcDA=
-github.com/kong/go-database-reconciler v1.43.3/go.mod h1:KRttEOfkvIDjNtFL74gG/ao8HnK+rd5h8Pj4Q2QM03s=
+github.com/kong/go-database-reconciler v1.43.4 h1:imm5iIcd1ui+0rzcM9dUReklOI6KiC1fcqJQOcBSdQM=
+github.com/kong/go-database-reconciler v1.43.4/go.mod h1:KRttEOfkvIDjNtFL74gG/ao8HnK+rd5h8Pj4Q2QM03s=
 github.com/kong/go-kong v0.80.2 h1:oEijoNvi2/tRZ2Z9mWeaX6dVoXOUO3zc52uyXNHQHH4=
 github.com/kong/go-kong v0.80.2/go.mod h1:7P5yPw17VJN0PzX0PA6R+ed1pH2qAgyARgJb8Er8Ghs=
 github.com/kong/go-slugify v1.0.0 h1:vCFAyf2sdoSlBtLcrmDWUFn0ohlpKiKvQfXZkO5vSKY=
