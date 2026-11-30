@@ -92,6 +92,7 @@ docker run \
     -e "KONG_ENFORCE_RBAC=${KONG_ENFORCE_RBAC}" \
     -e "KONG_PASSWORD=${KONG_PASSWORD}" \
     -e KONG_SSL_CIPHER_SUITE="pqc" \
+    -e KONG_SSL_REQUIRE_PQC="on" \
     -p 8000:8000 \
     -p 8443:8443 \
     -p 8001:8001 \
