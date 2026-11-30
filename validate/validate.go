@@ -256,7 +256,6 @@ func (v *Validator) Validate(formatVersion semver.Version) []error {
 		if errs, ok := v.validateWithConfigEndpoint(filteredEntityMap); ok {
 			allErr = append(allErr, errs...)
 		} else {
-			allErr = append(allErr, v.localConflictErrors(filteredEntityMap)...)
 			for fieldName, entityName := range filteredEntityMap {
 				allErr = append(allErr, v.validateStateField(fieldName, entityName)...)
 			}

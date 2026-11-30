@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -277,7 +276,6 @@ func (v *Validator) validateWithConfigEndpoint(fields map[string]string) ([]erro
 	}
 
 	errs := &errorSet{seen: map[string]bool{}}
-	errs.add(conflictErrors(plan.conflictEntities(true))...)
 	chunks := chunkConfig(plan.entities, v.configChunkSize)
 	for i, chunk := range chunks {
 		res, status, err := v.postConfig(endpoint, chunk.body())
@@ -323,11 +321,9 @@ func (r *configValidationResponse) issueErrors() []error {
 	return errs
 }
 
-// errorCount matches the count of errors in the message of an error response.
-var errorCount = regexp.MustCompile(`has (\d+) errors?`)
-
-// detailErrors returns one error for each detail of an error response.
-// The response has a limited number of details. A last error tells if there are more.
+// detailErrors returns one error for each detail of an error response, and one error with the message of the
+// response. The response has a limited number of details. Its message tells the total count of errors and if the
+// response omits some. decK shows the message as it is and does not parse it.
 func (r *configValidationResponse) detailErrors() []error {
 	errs := make([]error, 0, len(r.Details)+1)
 	for _, d := range r.Details {
@@ -345,11 +341,8 @@ func (r *configValidationResponse) detailErrors() []error {
 		}
 		errs = append(errs, fmt.Errorf("validate entity '%s (%s)': %s", d.Entity.Type, label, text))
 	}
-	if m := errorCount.FindStringSubmatch(r.Message); m != nil {
-		if total, err := strconv.Atoi(m[1]); err == nil && total > len(r.Details) {
-			errs = append(errs, fmt.Errorf("validate configuration: %d more errors are not shown. "+
-				"Fix the errors above and validate again", total-len(r.Details)))
-		}
+	if r.Message != "" {
+		errs = append(errs, fmt.Errorf("validate configuration: %s", r.Message))
 	}
 	return errs
 }
@@ -375,15 +368,6 @@ func (v *Validator) selectedConfigKinds(fields map[string]string) map[string]boo
 		}
 	}
 	return kinds
-}
-
-// localConflictErrors finds the conflicts that the per-entity validation cannot find.
-func (v *Validator) localConflictErrors(fields map[string]string) []error {
-	plan, err := buildConfigPlan(v.state, v.selectedConfigKinds(fields), nil)
-	if err != nil {
-		return []error{err}
-	}
-	return conflictErrors(plan.conflictEntities(false))
 }
 
 // errorSet keeps the first error for each message.

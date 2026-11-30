@@ -157,18 +157,8 @@ func Test_Validate_Konnect_BulkConfig_Partials(t *testing.T) {
 	reset(t)
 	require.NoError(t, sync(context.Background(), "testdata/validate/001-partials/partials.yaml"))
 
-	t.Run("plugin with partials uses the per-entity validation", func(t *testing.T) {
-		require.NoError(t, validateBulk(bulkTestdata+"partials-valid.yaml"))
-	})
-
-	t.Run("conflict between a plugin with partials and a bulk plugin", func(t *testing.T) {
-		err := validateBulk(bulkTestdata + "partials-conflict.yaml")
-
-		require.Error(t, err)
-		assert.Contains(t, err.Error(),
-			`validate entity 'plugins (0b5c1d3e-0003-4000-8000-000000000a01)': `+
-				`instance_name "bulk-partial-plugin" is also used by plugins 0b5c1d3e-0003-4000-8000-000000000a02`)
-	})
+	// A plugin with partials uses the per-entity validation.
+	require.NoError(t, validateBulk(bulkTestdata+"partials-valid.yaml"))
 }
 
 func Test_Validate_Konnect_BulkConfig_Chunks(t *testing.T) {
@@ -223,7 +213,7 @@ func Test_Validate_Konnect_BulkConfig_HiddenErrors(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(),
-		"validate configuration: 4 more errors are not shown. Fix the errors above and validate again")
+		hiddenErrorsMessage)
 }
 
 // Bulk validation is opt-in: without --use-bulk-validation or --require-bulk-validation,
@@ -248,7 +238,7 @@ func Test_Validate_Konnect_BulkValidation_NotUsedByDefault(t *testing.T) {
 
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(),
-		"validate configuration: 4 more errors are not shown. Fix the errors above and validate again")
+		hiddenErrorsMessage)
 }
 
 // --use-bulk-validation opts into the config validation endpoint without requiring it to be
@@ -273,7 +263,7 @@ func Test_Validate_Konnect_UseBulkValidation(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(),
-		"validate configuration: 4 more errors are not shown. Fix the errors above and validate again")
+		hiddenErrorsMessage)
 }
 
 func Test_Validate_RequireBulkValidation_NotKonnect(t *testing.T) {
@@ -285,6 +275,10 @@ func Test_Validate_RequireBulkValidation_NotKonnect(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "--require-bulk-validation works only with Konnect")
 }
+
+// hiddenErrorsMessage is the error for the message of a response that omits some of the 20 errors.
+const hiddenErrorsMessage = "validate configuration: validation error: the configuration has 20 errors, " +
+	"the response shows the first 16"
 
 // bulkTreeID returns the ID of entity kind of tree i.
 func bulkTreeID(kind, i int) string {

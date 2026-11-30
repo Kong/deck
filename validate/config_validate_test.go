@@ -602,6 +602,7 @@ func TestValidate_ConfigEndpointEntityErrorsAreReported(t *testing.T) {
 		"validate entity 'service (svc-1)': port: must be <= 65535 but found 70000",
 		"validate entity 'plugin (p1)': config.minute: expected an integer",
 		"validate entity 'service (s9)': could not find service s9 referenced by route r1",
+		"validate configuration: validation error: the configuration has 3 errors",
 	}, messages)
 	assert.Empty(t, f.entityRequests, "a chunk error must not start per-entity requests")
 }
@@ -610,7 +611,7 @@ func TestValidate_ConfigEndpointErrorWithoutEntity(t *testing.T) {
 	f := newFakeKonnect(t)
 	f.configResponses = []*fakeResponse{{
 		status: http.StatusBadRequest,
-		body: `{"code":3,"message":"validation error: must be <= 65535 but found 70000",` +
+		body: `{"code":3,"message":"validation error: the configuration has 1 error",` +
 			`"details":[{"type":"ERROR_TYPE_FIELD","field":"port","messages":["must be <= 65535 but found 70000"]}]}`,
 	}}
 	ks := newTestState(t)
@@ -618,8 +619,9 @@ func TestValidate_ConfigEndpointErrorWithoutEntity(t *testing.T) {
 
 	errs := f.validator(t, ks).Validate(format30)
 
-	require.Len(t, errs, 1)
+	require.Len(t, errs, 2)
 	require.EqualError(t, errs[0], "validate configuration: port: must be <= 65535 but found 70000")
+	require.EqualError(t, errs[1], "validate configuration: validation error: the configuration has 1 error")
 	assert.Empty(t, f.entityRequests)
 }
 
@@ -639,7 +641,7 @@ func TestValidate_ConfigEndpointReportsHiddenErrors(t *testing.T) {
 
 	require.Len(t, errs, 3)
 	require.EqualError(t, errs[2],
-		"validate configuration: 18 more errors are not shown. Fix the errors above and validate again")
+		"validate configuration: validation error: the configuration has 20 errors, the response shows the first 2")
 }
 
 func TestValidate_NotKonnectUsesPerEntityValidation(t *testing.T) {
@@ -687,48 +689,6 @@ func TestValidate_ConflictingEntitiesShareAChunk(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, chunksWithConflict)
-}
-
-func TestValidate_ConflictWithPerEntityPlugin(t *testing.T) {
-	f := newFakeKonnect(t)
-	f.pluginSchemas = []string{"example-custom-plugin"}
-	ks := newTestState(t)
-	addServiceTree(t, ks, 1, nil)
-	for i, name := range []string{"cors", "example-custom-plugin"} {
-		require.NoError(t, ks.Plugins.Add(state.Plugin{Plugin: kong.Plugin{
-			ID:           kong.String(fmt.Sprintf("50000000-0000-0000-0000-%012d", i)),
-			Name:         kong.String(name),
-			InstanceName: kong.String("same-instance"),
-			Service:      &kong.Service{ID: kong.String("00000000-0000-0000-0000-000000000001")},
-		}}))
-	}
-
-	errs := f.validator(t, ks).Validate(format30)
-
-	require.Len(t, errs, 1)
-	require.EqualError(t, errs[0], `validate entity 'plugins (50000000-0000-0000-0000-000000000001)': `+
-		`instance_name "same-instance" is also used by plugins 50000000-0000-0000-0000-000000000000`)
-}
-
-func TestValidate_PerEntityValidationFindsConflicts(t *testing.T) {
-	f := newFakeKonnect(t)
-	f.configEnabled = false
-	ks := newTestState(t)
-	addServiceTree(t, ks, 1, nil)
-	addServiceTree(t, ks, 2, nil)
-	for i := 1; i <= 2; i++ {
-		require.NoError(t, ks.Plugins.Add(state.Plugin{Plugin: kong.Plugin{
-			ID: kong.String(fmt.Sprintf("60000000-0000-0000-0000-%012d", i)), Name: kong.String("cors"),
-			InstanceName: kong.String("same-instance"),
-			Service:      &kong.Service{ID: kong.String(fmt.Sprintf("00000000-0000-0000-0000-%012d", i))},
-		}}))
-	}
-
-	errs := f.validator(t, ks).Validate(format30)
-
-	require.Len(t, errs, 1)
-	require.EqualError(t, errs[0], `validate entity 'plugins (60000000-0000-0000-0000-000000000002)': `+
-		`instance_name "same-instance" is also used by plugins 60000000-0000-0000-0000-000000000001`)
 }
 
 func TestValidate_ConfigClientSendsConfigRequests(t *testing.T) {

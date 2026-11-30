@@ -315,51 +315,6 @@ func buildConfigPlan(ks *state.KongState, kinds map[string]bool, customPlugins m
 	return plan, nil
 }
 
-// conflictEntity is an entity for the local conflict check.
-type conflictEntity struct {
-	kind string
-	id   string
-	obj  any
-	// bulk is true if the config validation endpoint gets the entity.
-	bulk bool
-}
-
-// conflictErrors returns an error for each entity that has a conflict key of an entity before it.
-// A conflict between two bulk entities is not an error here. The config validation endpoint reports it.
-func conflictErrors(entities []conflictEntity) []error {
-	var errs []error
-	owners := map[conflictKey]conflictEntity{}
-	for _, e := range entities {
-		for _, key := range conflictKeys(e.obj) {
-			owner, ok := owners[key]
-			if !ok {
-				owners[key] = e
-				continue
-			}
-			if owner.bulk && e.bulk {
-				continue
-			}
-			errs = append(errs, fmt.Errorf("validate entity '%s (%s)': %s %q is also used by %s %s",
-				e.kind, e.id, key.field, key.value, owner.kind, owner.id))
-		}
-	}
-	return errs
-}
-
-// conflictEntities returns the entities of plan for the local conflict check.
-func (p *configPlan) conflictEntities(bulk bool) []conflictEntity {
-	entities := make([]conflictEntity, 0, len(p.entities)+len(p.perEntityPlugins))
-	for _, e := range p.entities {
-		entities = append(entities, conflictEntity{kind: e.kind, id: e.id, obj: e.obj, bulk: bulk})
-	}
-	for _, obj := range p.perEntityPlugins {
-		if p, ok := obj.(*state.Plugin); ok && p.ID != nil {
-			entities = append(entities, conflictEntity{kind: "plugins", id: *p.ID, obj: p})
-		}
-	}
-	return entities
-}
-
 // credentialEntry is a consumer credential of the state.
 type credentialEntry struct {
 	kind          string
