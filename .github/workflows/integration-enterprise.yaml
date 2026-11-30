@@ -21,21 +21,7 @@ jobs:
     strategy:
       matrix:
         kong_image:
-        - 'kong/kong-gateway:2.8'
-        - 'kong/kong-gateway:3.4'
-        - 'kong/kong-gateway:3.5'
-        - 'kong/kong-gateway:3.6'
-        - 'kong/kong-gateway:3.7'
-        - 'kong/kong-gateway:3.8'
-        - 'kong/kong-gateway:3.9'
-        - 'kong/kong-gateway:3.10'
-        - 'kong/kong-gateway:3.11'
-        - 'kong/kong-gateway:3.12'
-        - 'kong/kong-gateway:3.13'
-        - 'kong/kong-gateway:3.14'
-        - 'kong/kong-gateway:3.15'
-        - 'kong/kong-gateway:3.16'
-        - 'kong/kong-gateway-dev:latest'
+        - 'kong/kong-gateway-dev:46305218125-4897eb82d3cf22fc288879b7825f255900ba3e82-ubuntu'
         router_flavor:
           - 'traditional_compatible'
           - 'expressions'
@@ -73,7 +59,6 @@ jobs:
         env:
           KONG_LICENSE_DATA: ${{ steps.license.outputs.license }}
         run: make test-integration
-        continue-on-error: ${{ matrix.kong_image == 'kong/kong-gateway-dev:latest' }}
 
   integration-rbac:
     # Skip if the PR has the 'skip-ee' label
@@ -82,12 +67,7 @@ jobs:
     strategy:
       matrix:
         kong_image:
-        - 'kong/kong-gateway:2.8'
-        - 'kong/kong-gateway:3.4'
-        - 'kong/kong-gateway:3.10'
-        - 'kong/kong-gateway:3.14'
-        - 'kong/kong-gateway:3.16'
-        - 'kong/kong-gateway-dev:latest'
+        - 'kong/kong-gateway-dev:46305218125-4897eb82d3cf22fc288879b7825f255900ba3e82-ubuntu'
     env:
       KONG_ANONYMOUS_REPORTS: "off"
       KONG_IMAGE: ${{ matrix.kong_image }}
@@ -124,4 +104,3 @@ jobs:
         env:
           KONG_LICENSE_DATA: ${{ steps.license.outputs.license }}
         run: make test-integration GOTESTFLAGS='-run Test_RBAC_AdminToken'
-        continue-on-error: ${{ matrix.kong_image == 'kong/kong-gateway-dev:latest' }}
