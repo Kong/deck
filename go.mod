@@ -16,9 +16,9 @@ require (
 	github.com/fatih/color v1.19.0
 	github.com/google/go-cmp v0.7.0
 	github.com/gosimple/slug v1.15.0
-	github.com/kong/go-apiops v0.4.7-0.20261123074437-68f343704fa2
-	github.com/kong/go-database-reconciler v1.43.3-0.20261123095401-23394e23822c
-	github.com/kong/go-kong v0.80.2-0.20261123074435-2d4b9e587def
+	github.com/kong/go-apiops v0.4.8
+	github.com/kong/go-database-reconciler v1.43.3
+	github.com/kong/go-kong v0.80.2
 	github.com/kong/kubernetes-configuration v1.5.3
 	github.com/kong/kubernetes-testing-framework v0.53.0
 	github.com/mitchellh/go-homedir v1.1.0
