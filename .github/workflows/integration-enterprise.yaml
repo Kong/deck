@@ -51,13 +51,18 @@ jobs:
         id: license
         with:
           op-token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+      - name: Generate ML-DSA certificates
+        run: ./.ci/gen_mldsa_certs.sh "$RUNNER_TEMP/mldsa-certs" mldsa65
       - name: Setup Kong
         env:
           KONG_LICENSE_DATA: ${{ steps.license.outputs.license }}
+          KONG_ADMIN_TLS_CERT_DIR: ${{ runner.temp }}/mldsa-certs
         run: make setup-kong-ee
-      - name: Run integration tests
+      - name: Run integration tests (Admin API over TLS, ML-DSA cert)
         env:
           KONG_LICENSE_DATA: ${{ steps.license.outputs.license }}
+          DECK_KONG_ADDR: https://localhost:8444
+          SSL_CERT_FILE: ${{ runner.temp }}/mldsa-certs/ca.pem
         run: make test-integration
 
   integration-rbac:

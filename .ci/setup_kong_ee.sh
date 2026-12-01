@@ -70,6 +70,21 @@ if [[ "${KONG_ENFORCE_RBAC}" == "on" ]]; then
 fi
 KONG_PASSWORD=${KONG_PASSWORD:-''}
 
+# Optional: serve the Admin API over TLS (8444) with the cert in this directory
+# (needs server.crt / server.key, e.g. from .ci/gen_mldsa_certs.sh).
+KONG_ADMIN_TLS_CERT_DIR=${KONG_ADMIN_TLS_CERT_DIR:-}
+TLS_ARGS=()
+if [[ -n "${KONG_ADMIN_TLS_CERT_DIR}" ]]; then
+    TLS_ARGS=(
+        -v "$(cd "${KONG_ADMIN_TLS_CERT_DIR}" && pwd):/certs:ro"
+        -e "KONG_ADMIN_SSL_CERT=/certs/server.crt"
+        -e "KONG_ADMIN_SSL_CERT_KEY=/certs/server.key"
+    )
+    ADMIN_LISTEN="0.0.0.0:8001, 0.0.0.0:8444 ssl"
+else
+    ADMIN_LISTEN="0.0.0.0:8001"
+fi
+
 initNetwork
 initDb
 initMigrations "${KONG_IMAGE}" \
@@ -81,7 +96,8 @@ docker run \
     --detach \
     --name $GATEWAY_CONTAINER_NAME \
     "${DOCKER_ARGS[@]}" \
-    -e "KONG_ADMIN_LISTEN=0.0.0.0:8001" \
+    -e "KONG_ADMIN_LISTEN=${ADMIN_LISTEN}" \
+    ${TLS_ARGS[@]+"${TLS_ARGS[@]}"} \
     -e "KONG_PORTAL_GUI_URI=127.0.0.1:8003" \
     -e "KONG_ADMIN_GUI_URL=http://127.0.0.1:8002" \
     -e "KONG_LICENSE_DATA=$KONG_LICENSE_DATA" \
@@ -92,6 +108,7 @@ docker run \
     -e "KONG_ENFORCE_RBAC=${KONG_ENFORCE_RBAC}" \
     -e "KONG_PASSWORD=${KONG_PASSWORD}" \
     -e KONG_SSL_CIPHER_SUITE="pqc" \
+    -e KONG_SSL_PROTOCOLS="TLSv1.3" \
     -e KONG_SSL_REQUIRE_PQC="on" \
     -p 8000:8000 \
     -p 8443:8443 \
