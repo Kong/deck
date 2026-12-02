@@ -346,10 +346,12 @@ this command unless --online flag is used.
 				"endpoint when the control plane supports it, instead of validating each entity with a\n"+
 				"separate request. Falls back to per-entity validation if the control plane does not\n"+
 				"support the endpoint.")
+		_ = validateCmd.Flags().MarkHidden("use-bulk-validation")
 		validateCmd.Flags().BoolVar(&validateRequireBulkValidation, "require-bulk-validation",
 			false, "Konnect only. Fail if the control plane does not support the configuration validation\n"+
 				"endpoint, instead of validating each entity with a separate request. Implies\n"+
 				"--use-bulk-validation.")
+		_ = validateCmd.Flags().MarkHidden("require-bulk-validation")
 	}
 	validateCmd.Flags().BoolVar(&validateKonnectCompatibility, "konnect-compatibility",
 		false, "validate that the state file(s) are ready to be deployed to Konnect")
