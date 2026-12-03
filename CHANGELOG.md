@@ -1,5 +1,6 @@
 # Table of Contents
 
+- [v1.70.2](#v1702)
 - [v1.70.1](#v1701)
 - [v1.70.0](#v1700)
 - [v1.69.0](#v1690)
@@ -153,6 +154,19 @@
 - [v0.3.0](#v030)
 - [v0.2.0](#v020)
 - [v0.1.0](#v010)
+
+## [v1.70.2]
+> Release date: 2026/12/03
+
+### Fixed
+- Fixed tag selection when a plugin is scoped to a route that is looked up by tags (`select_tags`). Tags from the lookup are no longer merged into the looked-up route when they are exactly the same as route tags.
+[#2328](https://github.com/Kong/deck/pull/2328)
+
+### Chores
+- Updated `go-database-reconciler`, `go-kong` and `go-apiops` to the latest versions, along with other dependencies.
+[#2330](https://github.com/Kong/deck/pull/2330) [#2337](https://github.com/Kong/deck/pull/2337) [go-kong #648](https://github.com/Kong/go-kong/pull/648) [go-apiops #308](https://github.com/Kong/go-apiops/pull/308) [go-database-reconciler #556](https://github.com/Kong/go-database-reconciler/pull/556)
+- Upgraded go version to `v1.27.4`
+[#2337](https://github.com/Kong/deck/pull/2337)
 
 ## [v1.70.1]
 > Release date: 2026/11/12
@@ -2828,6 +2842,7 @@ No breaking changes have been introduced in this release.
 ### Summary
 
 Debut release of decK
+[v1.70.2]: https://github.com/Kong/deck/compare/v1.70.1...v1.70.2
 [v1.70.1]: https://github.com/Kong/deck/compare/v1.70.0...v1.70.1
 [v1.70.0]: https://github.com/Kong/deck/compare/v1.69.0...v1.70.0
 [v1.69.0]: https://github.com/Kong/deck/compare/v1.68.0...v1.69.0
