@@ -156,7 +156,10 @@
 - [v0.1.0](#v010)
 
 ## [v1.70.2]
-> Release date: 2026/12/03
+> Release date: 2026/12/04
+
+### Breaking changes
+- Users may see diff for fields which are explicitly declared as empty arrays (`[]`) in the deck state files, which should get resolved after running the `deck gateway sync` command once.
 
 ### Fixed
 - Fixed tag selection when a plugin is scoped to a route that is looked up by tags (`select_tags`). Tags from the lookup are no longer merged into the looked-up route when they are exactly the same as route tags.
