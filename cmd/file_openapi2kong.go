@@ -24,6 +24,7 @@ var (
 	cmdO2KignoreSecurityError bool
 	cmdO2KignoreCircularRefs  bool
 	cmdO2KskipRouteByHeader   bool
+	cmdO2KskipHeaderFallback  bool
 	cmdO2KreuseService        bool
 )
 
@@ -43,15 +44,16 @@ func executeOpenapi2Kong(cmd *cobra.Command, _ []string) error {
 		cmdO2KskipID = true // this is implicit in inso compatibility mode
 	}
 	options := openapi2kong.O2kOptions{
-		Tags:                 cmdO2KentityTags,
-		DocName:              cmdO2KdocName,
-		SkipID:               cmdO2KskipID,
-		InsoCompat:           cmdO2KinsoCompat,
-		OIDC:                 cmdO2Ksecurity,
-		IgnoreSecurityErrors: cmdO2KignoreSecurityError,
-		IgnoreCircularRefs:   cmdO2KignoreCircularRefs,
-		SkipRouteByHeader:    cmdO2KskipRouteByHeader,
-		ReuseServices:        cmdO2KreuseService,
+		Tags:                    cmdO2KentityTags,
+		DocName:                 cmdO2KdocName,
+		SkipID:                  cmdO2KskipID,
+		InsoCompat:              cmdO2KinsoCompat,
+		OIDC:                    cmdO2Ksecurity,
+		IgnoreSecurityErrors:    cmdO2KignoreSecurityError,
+		IgnoreCircularRefs:      cmdO2KignoreCircularRefs,
+		SkipRouteByHeader:       cmdO2KskipRouteByHeader,
+		ReuseServices:           cmdO2KreuseService,
+		SkipHeaderFallbackRoute: cmdO2KskipHeaderFallback,
 	}
 
 	trackInfo := deckformat.HistoryNewEntry("openapi2kong")
@@ -122,6 +124,8 @@ The output will be targeted at Kong version 3.x.
 	openapi2kongCmd.Flags().BoolVar(&cmdO2KskipRouteByHeader, "skip-route-by-header", false,
 		"skip generation of separate route for each required header parameter enum value.\n"+
 			"When set, generates a single route per operation.")
+	openapi2kongCmd.Flags().BoolVar(&cmdO2KskipHeaderFallback, "skip-header-fallback-route", false,
+		"skip the fallback route without header matching, generated next to the per-enum header routes.")
 	openapi2kongCmd.Flags().BoolVar(&cmdO2KreuseService, "reuse-services", false,
 		"reuse existing Kong services when multiple paths share the same backend URL.\n"+
 			"When set, deduplicates services by checking host, protocol, port, and path.")
