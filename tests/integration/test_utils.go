@@ -19,6 +19,7 @@ import (
 	"github.com/kong/go-database-reconciler/pkg/state"
 	"github.com/kong/go-database-reconciler/pkg/utils"
 	"github.com/kong/go-kong/kong"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/assert/yaml"
 	"github.com/stretchr/testify/require"
 )
@@ -738,4 +739,43 @@ func pluginsByName(plugins []*kong.Plugin) map[string]*kong.Plugin {
 		byName[*plugin.Name] = plugin
 	}
 	return byName
+}
+
+// runWhen317Features gates the 3.17 feature tests: they run on Konnect and on
+// Kong Enterprise >= 3.17.0.
+func runWhen317Features(t *testing.T) {
+	t.Helper()
+	runWhenEnterpriseOrKonnect(t, ">=3.17.0")
+}
+
+// assertFeature317State asserts the service http_version and the identifying
+// config values of the 3.17 plugins. A zero maxFailures skips that check.
+func assertFeature317State(
+	t *testing.T, client *kong.Client, wantHTTPVersion *string, dimName, algorithm string, maxFailures float64,
+) {
+	t.Helper()
+	ctx := context.Background()
+
+	svc, err := client.Services.Get(ctx, kong.String("svc-http-version"))
+	require.NoError(t, err)
+	assert.Equal(t, wantHTTPVersion, svc.HTTPVersion)
+
+	plugins, err := client.Plugins.ListAll(ctx)
+	require.NoError(t, err)
+	byName := pluginsByName(plugins)
+	require.Len(t, byName, 3)
+
+	dims, ok := byName["analytics-dimensions"].Config["dimensions"].([]any)
+	require.True(t, ok)
+	require.Len(t, dims, 1)
+	assert.Equal(t, dimName, dims[0].(map[string]any)["name"])
+
+	assert.Equal(t, algorithm, byName["hmac-signature-validator"].Config["algorithm"])
+
+	policy, ok := byName["kong-circuit-breaker"].Config["policy_circuit"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, true, policy["enabled"])
+	if maxFailures != 0 {
+		assert.Equal(t, maxFailures, policy["max_failures"])
+	}
 }
