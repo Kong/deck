@@ -14064,3 +14064,41 @@ func testSyncPluginExpressionsKonnectImpl(t *testing.T) {
 			"rate-limiting config %q", field)
 	}
 }
+
+func Test_Sync_Features_317x(t *testing.T) {
+	runWhen317Features(t)
+	setup(t)
+	ctx := context.Background()
+	client, err := getTestClient()
+	require.NoError(t, err)
+
+	initial := "testdata/sync/059-3.17-features/initial.yaml"
+	updated := "testdata/sync/059-3.17-features/updated.yaml"
+	empty := "testdata/sync/059-3.17-features/empty.yaml"
+
+	// create
+	require.NoError(t, sync(ctx, initial))
+	assertFeature317State(t, client, kong.String("2"), "team", "hmac-sha256", 0)
+	// idempotent
+	require.NoError(t, sync(ctx, initial))
+	out, err := diff(initial)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+
+	// update: http_version removed
+	require.NoError(t, sync(ctx, updated))
+	assertFeature317State(t, client, nil, "tier", "hmac-sha512", 5)
+	// idempotent
+	require.NoError(t, sync(ctx, updated))
+	out, err = diff(updated)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+
+	// delete
+	require.NoError(t, sync(ctx, empty))
+	_, err = client.Services.Get(ctx, kong.String("svc-http-version"))
+	require.Error(t, err)
+	plugins, err := client.Plugins.ListAll(ctx)
+	require.NoError(t, err)
+	require.Empty(t, plugins)
+}

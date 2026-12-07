@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -1838,4 +1839,53 @@ func Test_Dump_Plugin_Expressions_Konnect(t *testing.T) {
 		"month":      nil,
 		"year":       nil,
 	}, byName["rate-limiting"].Expressions)
+}
+
+func Test_Dump_Features_317x(t *testing.T) {
+	runWhen317Features(t)
+	setup(t)
+	ctx := context.Background()
+
+	require.NoError(t, sync(ctx, "testdata/sync/059-3.17-features/initial.yaml"))
+
+	dumpFile := filepath.Join(t.TempDir(), "dump.yaml")
+	_, err := dump("-o", dumpFile, "--with-id", "--yes")
+	require.NoError(t, err)
+	output, err := readFile(dumpFile)
+	require.NoError(t, err)
+
+	var dumped struct {
+		Services []file.FService `json:"services"`
+		Plugins  []file.FPlugin  `json:"plugins"`
+	}
+	require.NoError(t, yaml.Unmarshal([]byte(output), &dumped))
+
+	require.Len(t, dumped.Services, 1)
+	require.NotNil(t, dumped.Services[0].HTTPVersion)
+	assert.Equal(t, "2", *dumped.Services[0].HTTPVersion)
+
+	byName := make(map[string]file.FPlugin, len(dumped.Plugins))
+	for _, p := range dumped.Plugins {
+		byName[*p.Name] = p
+	}
+	require.Len(t, byName, 3)
+
+	dims, ok := byName["analytics-dimensions"].Config["dimensions"].([]any)
+	require.True(t, ok)
+	require.Len(t, dims, 1)
+	assert.Equal(t, "team", dims[0].(map[string]any)["name"])
+	assert.Equal(t, `"platform"`, dims[0].(map[string]any)["value"])
+
+	hmac := byName["hmac-signature-validator"].Config
+	assert.Equal(t, "hmac-sha256", hmac["algorithm"])
+	assert.Equal(t, "X-Signature", hmac["signature_header"])
+
+	policy, ok := byName["kong-circuit-breaker"].Config["policy_circuit"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, true, policy["enabled"])
+
+	// the dumped file round-trips: diffing it shows no changes
+	out, err := diff(dumpFile)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
 }
