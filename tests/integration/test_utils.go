@@ -751,7 +751,7 @@ func runWhen317Features(t *testing.T) {
 // assertFeature317State asserts the service http_version and the identifying
 // config values of the 3.17 plugins. A zero maxFailures skips that check.
 func assertFeature317State(
-	t *testing.T, client *kong.Client, wantHTTPVersion *string, dimName, algorithm string, maxFailures float64,
+	t *testing.T, client *kong.Client, wantHTTPVersion *string, dimName, algorithm string, maxFailures int,
 ) {
 	t.Helper()
 	ctx := context.Background()
@@ -776,6 +776,6 @@ func assertFeature317State(
 	require.True(t, ok)
 	assert.Equal(t, true, policy["enabled"])
 	if maxFailures != 0 {
-		assert.Equal(t, maxFailures, policy["max_failures"])
+		assert.EqualValues(t, maxFailures, policy["max_failures"])
 	}
 }
