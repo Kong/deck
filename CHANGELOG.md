@@ -1,5 +1,9 @@
 # Table of Contents
 
+- [v1.70.2](#v1702)
+- [v1.70.1](#v1701)
+- [v1.70.0](#v1700)
+- [v1.69.0](#v1690)
 - [v1.68.0](#v1680)
 - [v1.67.0](#v1670)
 - [v1.66.1](#v1661)
@@ -150,6 +154,71 @@
 - [v0.3.0](#v030)
 - [v0.2.0](#v020)
 - [v0.1.0](#v010)
+
+## [v1.70.2]
+> Release date: 2026/12/04
+
+### Breaking changes
+- Users may see diff for fields which are explicitly declared as empty arrays (`[]`) in the deck state files, which should get resolved after running the `deck gateway sync` command once.
+
+### Fixed
+- Fixed tag selection when a plugin is scoped to a route that is looked up by tags (`select_tags`). Tags from the lookup are no longer merged into the looked-up route when they are exactly the same as route tags.
+[#2328](https://github.com/Kong/deck/pull/2328)
+
+### Chores
+- Updated `go-database-reconciler`, `go-kong` and `go-apiops` to the latest versions, along with other dependencies.
+[#2330](https://github.com/Kong/deck/pull/2330) [#2337](https://github.com/Kong/deck/pull/2337) [go-kong #648](https://github.com/Kong/go-kong/pull/648) [go-apiops #308](https://github.com/Kong/go-apiops/pull/308) [go-database-reconciler #556](https://github.com/Kong/go-database-reconciler/pull/556)
+- Upgraded go version to `v1.27.4`
+[#2337](https://github.com/Kong/deck/pull/2337)
+
+## [v1.70.1]
+> Release date: 2026/11/12
+
+### Chores
+- Updated `go-database-reconciler` to the latest version.
+[#2323](https://github.com/Kong/deck/pull/2323) [go-database-reconciler #552](https://github.com/Kong/go-database-reconciler/pull/552)
+
+## [v1.70.0]
+> Release date: 2026/11/05
+
+### Breaking changes
+- None.
+
+### Features
+- `deck ai sync` and `deck file ai2kong` now convert AI Gateway 2.3 configurations, including MCP rate limiting, MCP ACL expressions and the Baseten provider.
+[#2313](https://github.com/Kong/deck/pull/2313)
+
+### Fixed
+- `deck ai sync` and `deck file ai2kong` now exit with an error when the conversion fails. The sync no longer deletes the entities that failed to convert. Source files that still use `identity_providers` fail too, with an error that says to rename the key to `auth_strategies`.
+[#2293](https://github.com/Kong/deck/pull/2293)
+- decK no longer creates the `anonymous` consumer when a model has one auth strategy. The next `deck ai sync` removes it from the gateway.
+[#2313](https://github.com/Kong/deck/pull/2313)
+
+### Chores
+- Upgraded go version to `v1.27.3`
+[#2293](https://github.com/Kong/deck/pull/2293)
+
+## [v1.69.0]
+> Release date: 2026/10/21
+
+### Breaking changes
+- None.
+
+### Features
+- Added support for plugin expressions, allowing plugins to be configured with `expressions` fields on Kong Gateway 3.16 and later.
+[#2284](https://github.com/Kong/deck/pull/2284) [go-database-reconciler #539](https://github.com/Kong/go-database-reconciler/pull/539) [go-kong #639](https://github.com/Kong/go-kong/pull/639)
+
+### Fixed
+- Fixed `deck gateway validate` to fill in plugin implicit defaults before running online schema validation, avoiding spurious validation failures.
+[#2278](https://github.com/Kong/deck/pull/2278)
+- Fixed `deck gateway validate` in Konnect mode to resolve lookup tags only within the selected workspace.
+[#2287](https://github.com/Kong/deck/pull/2287)
+- Fixed phantom plugin diffs on `diff`/`sync` in Konnect when `DECK_SKIP_DEFAULTS_FILL=true`, where implicit plugin defaults and deprecated fields were normalized inconsistently between the diff decision and display paths.
+[#2266](https://github.com/Kong/deck/pull/2266) [go-database-reconciler #533](https://github.com/Kong/go-database-reconciler/pull/533)
+
+### Chores
+- Upgraded go version to `v1.26.10`
+[#2301](https://github.com/Kong/deck/pull/2301)
 
 ## [v1.68.0]
 > Release date: 2026/09/30
@@ -346,6 +415,11 @@ while ensuring masked values produce valid JSON.
 
 ## [v1.59.0]
 > Release date: 2026/04/23
+
+### Breaking changes
+
+- The `openid-connect` plugin now requires a non-empty `config.cache_tokens_salt`. Declarative configurations that omit it, or set it to an empty value, fail with `openid-connect plugin requires explicit non-empty config values for cache_tokens_salt to avoid regenerating session credentials during sync`. Set `cache_tokens_salt` in your configuration to resolve this. To continue temporarily without changing the configuration, use `-W oidc-missing-required-config`. See [#1893](https://github.com/Kong/deck/issues/1893).
+[#2021](https://github.com/Kong/deck/pull/2021)
 
 ### Added
 - Added support for `graphql_ratelimiting_cost_decorations` custom entity.
@@ -2771,6 +2845,10 @@ No breaking changes have been introduced in this release.
 ### Summary
 
 Debut release of decK
+[v1.70.2]: https://github.com/Kong/deck/compare/v1.70.1...v1.70.2
+[v1.70.1]: https://github.com/Kong/deck/compare/v1.70.0...v1.70.1
+[v1.70.0]: https://github.com/Kong/deck/compare/v1.69.0...v1.70.0
+[v1.69.0]: https://github.com/Kong/deck/compare/v1.68.0...v1.69.0
 [v1.68.0]: https://github.com/Kong/deck/compare/v1.67.0...v1.68.0
 [v1.67.0]: https://github.com/Kong/deck/compare/v1.66.1...v1.67.0
 [v1.66.1]: https://github.com/Kong/deck/compare/v1.66.0...v1.66.1

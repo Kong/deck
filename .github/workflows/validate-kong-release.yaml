@@ -1,4 +1,4 @@
-name: Validate Kong Gateway Release
+name: Validate Kong AI & API Gateway Release
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.kong_image }}-${{ inputs.branch }}
 on:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
       - name: Execution Information
@@ -37,7 +37,7 @@ jobs:
         with:
           ref: ${{ inputs.branch }}
       - name: Setup go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - uses: Kong/kong-license@ddccb487a0b319cef85f348b16a1ad2b6d9c1df7 # master

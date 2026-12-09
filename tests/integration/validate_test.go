@@ -459,6 +459,26 @@ func Test_Validate_KonnectWorkspace(t *testing.T) {
 	}
 }
 
+// Test_Validate_Gateway_PluginAutoFields checks that validate and sync agree
+// on a plugin config relying on an auto-generated field.
+func Test_Validate_Gateway_PluginAutoFields(t *testing.T) {
+	setup(t)
+	runWhenEnterpriseOrKonnect(t, ">=3.4.0")
+	ctx := context.Background()
+	reset(t)
+
+	stateFile := "testdata/validate/rate-limiting-advanced-auto-namespace.yaml"
+
+	syncErr := sync(ctx, stateFile)
+	validateErr := validate(ONLINE, stateFile)
+
+	if syncErr == nil {
+		assert.NoError(t, validateErr)
+	} else {
+		assert.Error(t, validateErr)
+	}
+}
+
 func Test_Validate_KonnectWorkspace_Isolation(t *testing.T) {
 	runWhenKonnect(t)
 	setup(t)
@@ -476,4 +496,47 @@ func Test_Validate_KonnectWorkspace_Isolation(t *testing.T) {
 	// Validate CP-level file should also succeed (different scope)
 	err = validate(ONLINE, "testdata/validate/002-konnect-workspace/entity-no-workspace.yaml")
 	require.NoError(t, err, "Validation should succeed for CP-level file")
+}
+
+func Test_Validate_KonnectWorkspace_LookupTagsScopedToWorkspace(t *testing.T) {
+	runWhenKonnect(t)
+	setup(t)
+
+	ctx := context.Background()
+
+	reset(t)
+
+	// Sync the tagged service into the non-default workspace.
+	require.NoError(t, sync(ctx,
+		"testdata/validate/003-konnect-workspace-lookup-tags/prereq.yaml"))
+
+	tests := []struct {
+		name           string
+		stateFile      string
+		additionalArgs []string
+	}{
+		{
+			name:      "workspace from _workspace field in state file",
+			stateFile: "testdata/validate/003-konnect-workspace-lookup-tags/validate.yaml",
+		},
+		{
+			name:           "workspace from --workspace flag",
+			stateFile:      "testdata/validate/003-konnect-workspace-lookup-tags/validate-flag.yaml",
+			additionalArgs: []string{"--workspace", "test-workspace"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// Clear the workspace left on the process-wide Konnect config by the
+			// sync (or by the previous validation); entities in test-workspace are
+			// not touched by a plain reset.
+			reset(t)
+
+			validateOpts := append([]string{tc.stateFile}, tc.additionalArgs...)
+			err := validate(ONLINE, validateOpts...)
+			require.NoError(t, err,
+				"lookup-tag requests must be scoped to the workspace selected for validation")
+		})
+	}
 }
