@@ -1,0 +1,16 @@
+_format_version: "3.0"
+plugins:
+  - name: rate-limiting
+    instance_name: prima
+    consumer: ed2c26f8-03f6-49d4-beaa-87114baee8a5
+    config:
+      second: 5
+      hour: 1000
+      policy: local
+  - name: rate-limiting
+    instance_name: secunda
+    consumer: ed2c26f8-03f6-49d4-beaa-87114baee404
+    config:
+      second: 5
+      hour: 1000
+      policy: local
