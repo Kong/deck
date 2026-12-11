@@ -29,7 +29,8 @@ func executeFileRenderCmd(cmd *cobra.Command, _ []string) error {
 		convert.FormatDistributed,
 		convert.FormatKongGateway3x,
 		envVarsMode,
-		diagnosticPolicy)
+		diagnosticPolicy,
+		dumpConfig.SkipReferenceValidation)
 }
 
 func newFileRenderCmd() *cobra.Command {

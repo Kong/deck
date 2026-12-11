@@ -84,6 +84,7 @@ func Convert(
 	to Format,
 	envVarsMode file.RenderEnvVarsMode,
 	diagnosticPolicy utils.DiagnosticPolicy,
+	skipReferenceValidation bool,
 ) error {
 	var outputContent *file.Content
 
@@ -114,7 +115,8 @@ func Convert(
 	case from == FormatDistributed && to == FormatKongGateway,
 		from == FormatDistributed && to == FormatKongGateway2x,
 		from == FormatDistributed && to == FormatKongGateway3x:
-		outputContent, err = convertDistributedToKong(inputContent, outputFilename, outputFormat, to, diagnosticPolicy)
+		outputContent, err = convertDistributedToKong(
+			inputContent, outputFilename, outputFormat, to, diagnosticPolicy, skipReferenceValidation)
 		if err != nil {
 			return err
 		}
@@ -317,6 +319,7 @@ func convertDistributedToKong(
 	format file.Format,
 	kongFormat Format,
 	diagnosticPolicy utils.DiagnosticPolicy,
+	skipReferenceValidation bool,
 ) (*file.Content, error) {
 	var version semver.Version
 
@@ -333,7 +336,10 @@ func convertDistributedToKong(
 		CurrentState:     s,
 		KongVersion:      version,
 		DiagnosticPolicy: diagnosticPolicy,
-	}, dump.Config{DiagnosticPolicy: diagnosticPolicy}, nil)
+	}, dump.Config{
+		DiagnosticPolicy:        diagnosticPolicy,
+		SkipReferenceValidation: skipReferenceValidation,
+	}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -347,6 +353,8 @@ func convertDistributedToKong(
 		Filename:    outputFilename,
 		FileFormat:  format,
 		KongVersion: version.String(),
+
+		SkipReferenceValidation: skipReferenceValidation,
 	})
 }
 
