@@ -1,0 +1,26 @@
+_format_version: "3.0"
+services:
+- id: 9a1f7c52-3b0e-4d57-8f0a-2b6f3c1d7e01
+  name: svc-http-version
+  protocol: http
+  host: mockbin.org
+  port: 80
+  http_version: "2"
+plugins:
+- id: 4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f01
+  name: analytics-dimensions
+  config:
+    dimensions:
+    - name: team
+      value: '"platform"'
+- id: 4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f02
+  name: hmac-signature-validator
+  config:
+    signature_header: X-Signature
+    shared_secret: s3cret
+    algorithm: hmac-sha256
+- id: 4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f03
+  name: kong-circuit-breaker
+  config:
+    policy_circuit:
+      enabled: true
