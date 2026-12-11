@@ -249,8 +249,8 @@ github.com/itchyny/timefmt-go v0.1.9 h1:J4j1qMqZbg5jycwT6zIKfRgZ9aqqMxqanaI6Rr9E
 github.com/itchyny/timefmt-go v0.1.9/go.mod h1:5E46Q+zj7vbTgWY8o5YkMeYb4I6GeWLFnetPy5oBrAI=
 github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnrnM=
 github.com/json-iterator/go v1.1.12/go.mod h1:e30LSqwooZae/UwlEbR2852Gd8hjQvJoHmT4TnhNGBo=
-github.com/kong/go-apiops v0.4.8 h1:2+vmKZa7QTmqV6ByCJ2udhkcbxHcd5jZTV0Edvpilws=
-github.com/kong/go-apiops v0.4.8/go.mod h1:sJIyCNqF7QHQn/TnjGPf5MfKZJ6AM/1c+hsCNaHpMmg=
+github.com/kong/go-apiops v0.4.9-0.20261204125752-a70a02847740 h1:1GEQCtBzTRdBxemLpBXxXMxH7cxmWcF2vLSDhOojj+k=
+github.com/kong/go-apiops v0.4.9-0.20261204125752-a70a02847740/go.mod h1:sJIyCNqF7QHQn/TnjGPf5MfKZJ6AM/1c+hsCNaHpMmg=
 github.com/kong/go-database-reconciler v1.43.4 h1:imm5iIcd1ui+0rzcM9dUReklOI6KiC1fcqJQOcBSdQM=
 github.com/kong/go-database-reconciler v1.43.4/go.mod h1:KRttEOfkvIDjNtFL74gG/ao8HnK+rd5h8Pj4Q2QM03s=
 github.com/kong/go-kong v0.80.2 h1:oEijoNvi2/tRZ2Z9mWeaX6dVoXOUO3zc52uyXNHQHH4=
