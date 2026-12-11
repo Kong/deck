@@ -60,18 +60,6 @@ plugins:
 - config:
     allow_patterns:
     - ^safe
-    chunking:
-      enabled: true
-      max_chunk_size: 5000
-      min_chunk_size: 4000
-      overlap: 50
-      parallelism: 2
-      recursive_separators:
-      - '. '
-      - '! '
-      - ' '
-      strategy: recursive
-      timeout: 10000
   model: guarded-gpt
   name: ai-prompt-guard
   route: openai-chat

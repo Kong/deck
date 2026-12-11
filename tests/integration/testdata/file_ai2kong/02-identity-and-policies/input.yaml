@@ -30,20 +30,6 @@ policies:
     name: pii-sanitizer
     config:
       allow_patterns: ["^safe"]
-      # Chunking (AI Gateway 2.4). The separators stay away from newline-only
-      # strings: the revert YAML round-trip turns those into empty strings,
-      # which the plugin schema rejects (len_min 1). The stored plugin always
-      # holds a chunking object, so authoring it explicitly also keeps the
-      # dump round-trip stable.
-      chunking:
-        enabled: true
-        strategy: recursive
-        max_chunk_size: 5000
-        min_chunk_size: 4000
-        overlap: 50
-        timeout: 10000
-        parallelism: 2
-        recursive_separators: ['. ', '! ', ' ']
   - type: http-log
     name: audit-logging
     config:
