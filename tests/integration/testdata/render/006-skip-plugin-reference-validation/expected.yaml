@@ -1,0 +1,22 @@
+_format_version: "3.0"
+consumer_groups:
+- name: test-consumer-group
+consumers:
+- groups:
+  - name: test-consumer-group
+  plugins:
+  - config:
+      hour: 1000
+      policy: local
+      second: 5
+    instance_name: prima
+    name: rate-limiting
+  username: test-consumer
+plugins:
+- config:
+    hour: 1000
+    policy: local
+    second: 5
+  consumer: ed2c26f8-03f6-49d4-beaa-87114baee404
+  instance_name: secunda
+  name: rate-limiting

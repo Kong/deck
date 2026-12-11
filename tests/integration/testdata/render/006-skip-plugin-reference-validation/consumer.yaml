@@ -1,0 +1,8 @@
+_format_version: "3.0"
+consumer_groups:
+- name: test-consumer-group
+consumers:
+- groups:
+  - name: test-consumer-group
+  username: test-consumer
+  id: ed2c26f8-03f6-49d4-beaa-87114baee8a5
