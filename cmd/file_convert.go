@@ -57,7 +57,8 @@ func executeConvert(cmd *cobra.Command, _ []string) error {
 			sourceFormat,
 			destinationFormat,
 			envVarsMode,
-			diagnosticPolicy)
+			diagnosticPolicy,
+			dumpConfig.SkipReferenceValidation)
 		if err != nil {
 			return fmt.Errorf("converting file: %w", err)
 		}
@@ -83,7 +84,8 @@ func executeConvert(cmd *cobra.Command, _ []string) error {
 				sourceFormat,
 				destinationFormat,
 				envVarsMode,
-				diagnosticPolicy)
+				diagnosticPolicy,
+				dumpConfig.SkipReferenceValidation)
 			if err != nil {
 				return fmt.Errorf("converting '%s' file: %w", filename, err)
 			}
