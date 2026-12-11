@@ -30,6 +30,18 @@ policies:
     condition: 'http.headers.x_tier == "premium"'
     config:
       allow_patterns: ["^safe"]
+      # Chunking (AI Gateway 2.4), with newline-free separators: the revert
+      # YAML round-trip turns newline-only separators into empty strings,
+      # which the plugin schema rejects (len_min 1).
+      chunking:
+        enabled: true
+        strategy: fixed_size
+        max_chunk_size: 8000
+        min_chunk_size: 6000
+        overlap: 100
+        timeout: 20000
+        parallelism: 4
+        recursive_separators: ['. ', ' ']
   # A global policy may also carry a condition.
   - type: rate-limiting
     name: org-wide-limit
