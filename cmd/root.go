@@ -87,7 +87,7 @@ It can be used to export, import, or sync entities to Kong.`,
 	rootCmd.PersistentFlags().BoolVar(&dumpConfig.SkipReferenceValidation, "skip-plugin-reference-validation",
 		false, "do not fail when a plugin references (by ID) an entity that does not exist\n"+
 			"in the state file or control plane, and keep the reference as-is.\n"+
-			"This flag is only valid with Konnect.")
+			"This flag is only valid with Konnect, and with `file render`.")
 	_ = rootCmd.PersistentFlags().MarkHidden("skip-plugin-reference-validation")
 
 	// TODO: everything below are online flags to be moved to the "gateway" subcommand
