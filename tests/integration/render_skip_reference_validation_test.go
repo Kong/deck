@@ -26,3 +26,17 @@ func Test_RenderSkipPluginReferenceValidation(t *testing.T) {
 		assert.Contains(t, output, "name: rate-limiting-advanced")
 	})
 }
+
+func Test_ValidateSkipPluginReferenceValidation(t *testing.T) {
+	skipWhenKonnect(t)
+
+	t.Run("fails by default when a plugin references an unknown consumer", func(t *testing.T) {
+		err := validate(false, missingConsumerFile)
+		require.Error(t, err)
+		require.ErrorContains(t, err, "entity not found")
+	})
+
+	t.Run("passes with the flag", func(t *testing.T) {
+		require.NoError(t, validate(false, missingConsumerFile, "--skip-plugin-reference-validation"))
+	})
+}
