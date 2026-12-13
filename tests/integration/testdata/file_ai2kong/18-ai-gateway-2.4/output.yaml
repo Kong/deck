@@ -9,6 +9,7 @@ ai_models:
 - name: together-chat
 - name: muse-spark
 - name: gemini-agentic
+- name: intelligent-routing
 - name: protected-gpt
 plugins:
 - config:
@@ -472,6 +473,60 @@ plugins:
   route: openai-chat-6
 - config:
     balancer:
+      algorithm: intelligent
+      classifier:
+        auth:
+          header_name: Authorization
+          header_value: Bearer {vault://env/classifier-key}
+        context_window: 32768
+        format: /v1/systemone
+        name: jev-latest
+        timeout: 2000
+        type: custom
+        url: https://classifier.internal
+      cost_quality_tradeoff: 1
+      retries: 3
+      strategy: weighted
+    genai_category: text/generation
+    llm_format: openai
+    max_request_body_size: 50000000
+    targets:
+    - auth:
+        header_name: Authorization
+        header_value: '{vault://env/openai-key}'
+      description: gpt-4o-mini
+      logging:
+        log_payloads: false
+        log_statistics: true
+      model:
+        model_alias: intelligent-routing
+        name: gpt-4o-mini
+        provider: openai
+      route_type: llm/v1/chat
+    - auth:
+        header_name: Authorization
+        header_value: '{vault://env/openai-key}'
+      description: gpt-4.1
+      logging:
+        log_payloads: false
+        log_statistics: true
+      model:
+        model_alias: intelligent-routing
+        name: gpt-4.1
+        provider: openai
+      route_type: llm/v1/chat
+  model: intelligent-routing
+  name: ai-proxy-advanced
+  route: openai-chat-6
+- config:
+    max_request_body_size: 50000000
+    sources:
+    - body_path: model
+      source: body
+  name: ai-model-selector
+  route: openai-chat-7
+- config:
+    balancer:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: openai
@@ -491,7 +546,7 @@ plugins:
       route_type: llm/v1/chat
   model: protected-gpt
   name: ai-proxy-advanced
-  route: openai-chat-6
+  route: openai-chat-7
 - config:
     allow_patterns:
     - ^safe
@@ -509,7 +564,7 @@ plugins:
       timeout: 10000
   model: protected-gpt
   name: ai-prompt-guard
-  route: openai-chat-6
+  route: openai-chat-7
 - config:
     identity_realms: []
     principals:
@@ -518,7 +573,7 @@ plugins:
     principals_cache:
       pepper: '{vault://env/principals-cache-pepper}'
   name: key-auth
-  route: openai-chat-6
+  route: openai-chat-7
 services:
 - name: ai-gateway
   routes:
@@ -653,6 +708,13 @@ services:
     - OPTIONS
     name: openai-chat-6
     paths:
+    - /intelligent/chat/completions
+    strip_path: false
+  - methods:
+    - POST
+    - OPTIONS
+    name: openai-chat-7
+    paths:
     - /protected/chat/completions
     strip_path: false
   url: http://ai-gateway.upstream.local
@@ -660,7 +722,7 @@ services:
   name: vendor-mcp
   protocol: https
   routes:
-  - name: vendor-mcp-route
+  - name: vendor-mcp
     paths:
     - /mcp/vendor
     plugins:

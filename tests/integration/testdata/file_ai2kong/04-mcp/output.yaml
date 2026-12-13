@@ -6,7 +6,7 @@ services:
 - host: localhost
   name: secure-flights-mcp-oauth
   routes:
-  - name: secure-flights-mcp-oauth-route
+  - name: secure-flights-mcp-oauth
     paths:
     - /mcp/secure-flights
     plugins:
@@ -38,7 +38,7 @@ services:
 - host: localhost
   name: secure-flights-mcp-consumer
   routes:
-  - name: secure-flights-mcp-consumer-route
+  - name: secure-flights-mcp-consumer
     paths:
     - /mcp/secure-flights
     plugins:
@@ -69,7 +69,7 @@ services:
       name: acl
 - name: vendor-proxy-mcp
   routes:
-  - name: vendor-proxy-mcp-route
+  - name: vendor-proxy-mcp
     paths:
     - /mcp/vendor-proxy
     plugins:
@@ -90,7 +90,7 @@ services:
   url: https://vendor.example.com/mcp
 - name: upstream-mcp
   routes:
-  - name: upstream-mcp-route
+  - name: upstream-mcp
     paths:
     - /mcp/upstream
     plugins:

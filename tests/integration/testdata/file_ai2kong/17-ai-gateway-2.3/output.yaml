@@ -533,7 +533,7 @@ services:
   url: http://ai-gateway.upstream.local
 - name: limited-vendor-mcp
   routes:
-  - name: limited-vendor-mcp-route
+  - name: limited-vendor-mcp
     paths:
     - /mcp/vendor
     plugins:
@@ -557,7 +557,7 @@ services:
   url: https://mcp.internal.kongair.com
 - name: limited-flights-mcp
   routes:
-  - name: limited-flights-mcp-route
+  - name: limited-flights-mcp
     paths:
     - /mcp/flights
     plugins:
@@ -588,7 +588,7 @@ services:
   url: https://flights.internal.kongair.com
 - name: partner-flights-mcp
   routes:
-  - name: partner-flights-mcp-route
+  - name: partner-flights-mcp
     paths:
     - /mcp/partner-flights
     plugins:
