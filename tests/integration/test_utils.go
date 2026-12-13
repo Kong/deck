@@ -405,12 +405,10 @@ func aiSync(ctx context.Context, sourceFiles ...string) error {
 	return deckCmd.ExecuteContext(ctx)
 }
 
-// aiDump reads the AI-managed entities from Kong and writes them in AI Gateway
-// format (the equivalent of `deck ai dump`), returning the generated output.
 // captureStdout runs fn with os.Stdout redirected into an in-memory pipe and
-// returns everything fn wrote. The pipe is drained concurrently with fn:
-// an OS pipe buffers only a fixed amount (64KB on Linux), so reading only
-// after fn returns deadlocks fn once its output exceeds that buffer.
+// returns everything fn wrote. The pipe must be drained concurrently with fn:
+// an OS pipe buffers only a fixed amount, so reading only after fn returns
+// deadlocks fn once its output exceeds that buffer.
 func captureStdout(fn func() error) (string, error) {
 	rescueStdout := os.Stdout
 	r, w, err := os.Pipe()
@@ -435,6 +433,8 @@ func captureStdout(fn func() error) (string, error) {
 	return stripansi.Strip(string(out)), cmdErr
 }
 
+// aiDump reads the AI-managed entities from Kong and writes them in AI Gateway
+// format (the equivalent of `deck ai dump`), returning the generated output.
 func aiDump(opts ...string) (string, error) {
 	deckCmd := cmd.NewRootCmd()
 	args := []string{"ai", "dump"}
@@ -446,17 +446,9 @@ func aiDump(opts ...string) (string, error) {
 	return captureStdout(func() error { return deckCmd.ExecuteContext(context.Background()) })
 }
 
-func syncWithOutput(ctx context.Context, kongFile string, opts ...string) (string, error) {
-	deckCmd := cmd.NewRootCmd()
-	args := []string{"gateway", "sync", kongFile}
-	if len(opts) > 0 {
-		args = append(args, opts...)
-	}
-	deckCmd.SetArgs(args)
-
-	// color.Output is drained concurrently: an OS pipe buffers only a fixed
-	// amount, so reading only after the command returns deadlocks it once its
-	// output exceeds that buffer.
+// captureColorOutput is captureStdout for commands that write to color.Output
+// instead of os.Stdout.
+func captureColorOutput(fn func() error) (string, error) {
 	r, w, err := os.Pipe()
 	if err != nil {
 		return "", err
@@ -470,12 +462,23 @@ func syncWithOutput(ctx context.Context, kongFile string, opts ...string) (strin
 		close(done)
 	}()
 
-	cmdErr := deckCmd.ExecuteContext(ctx)
+	cmdErr := fn()
 
 	w.Close()
 	<-done
 
 	return stripansi.Strip(string(out)), cmdErr
+}
+
+func syncWithOutput(ctx context.Context, kongFile string, opts ...string) (string, error) {
+	deckCmd := cmd.NewRootCmd()
+	args := []string{"gateway", "sync", kongFile}
+	if len(opts) > 0 {
+		args = append(args, opts...)
+	}
+	deckCmd.SetArgs(args)
+
+	return captureColorOutput(func() error { return deckCmd.ExecuteContext(ctx) })
 }
 
 func multiFileSync(ctx context.Context, kongFiles []string, opts ...string) error {
@@ -497,28 +500,7 @@ func diff(kongFile string, opts ...string) (string, error) {
 	}
 	deckCmd.SetArgs(args)
 
-	// color.Output is drained concurrently: an OS pipe buffers only a fixed
-	// amount, so reading only after the command returns deadlocks it once its
-	// output exceeds that buffer.
-	r, w, err := os.Pipe()
-	if err != nil {
-		return "", err
-	}
-	color.Output = w
-
-	var out []byte
-	done := make(chan struct{})
-	go func() {
-		out, _ = io.ReadAll(r)
-		close(done)
-	}()
-
-	cmdErr := deckCmd.ExecuteContext(context.Background())
-
-	w.Close()
-	<-done
-
-	return stripansi.Strip(string(out)), cmdErr
+	return captureColorOutput(func() error { return deckCmd.ExecuteContext(context.Background()) })
 }
 
 func dump(opts ...string) (string, error) {
@@ -567,9 +549,9 @@ func fileLintWithStderr(opts ...string) (stdout string, stderr string, err error
 	}
 	os.Stderr = wErr
 
-	// Both pipes are drained concurrently: an OS pipe buffers only a fixed
-	// amount, so reading only after the command returns deadlocks it once its
-	// output exceeds that buffer.
+	// Both pipes are drained concurrently with the command: an OS pipe
+	// buffers only a fixed amount, so reading only after it returns
+	// deadlocks it once the output exceeds that buffer.
 	var outBytes, errBytes []byte
 	doneOut := make(chan struct{})
 	go func() {

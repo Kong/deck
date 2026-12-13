@@ -88,9 +88,7 @@ type aiSyncTestCase struct {
 // (input.yaml) alongside its converted Kong configuration (output.yaml). Since
 // `ai sync` is the equivalent of `deck file ai2kong` followed by
 // `deck gateway sync`, syncing input.yaml via `ai sync` must reach exactly the
-// same AI-managed Kong state as syncing output.yaml directly. We capture that
-// direct sync as the expected state, assert that `ai sync` converges to it, and
-// then assert that re-running `ai sync` keeps the state consistent.
+// same AI-managed Kong state as syncing output.yaml directly.
 //
 // State is compared via `deck gateway dump` (scoped to the managed_by:deck-ai
 // tag, IDs stripped) so the comparison is independent of server-assigned IDs.
@@ -100,14 +98,11 @@ func runAISyncCases(t *testing.T, tests []aiSyncTestCase) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			// Establish the expected AI-managed state by syncing the converted
-			// (ai2kong) configuration directly.
 			reset(t)
 			require.NoError(t, sync(ctx, tc.outputFile))
 			expected, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 			require.NoError(t, err)
 
-			// `ai sync` of the AI Gateway source must reach the same state.
 			reset(t)
 			require.NoError(t, aiSync(ctx, tc.inputFile))
 			afterSync, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
@@ -240,13 +235,6 @@ func Test_AISync_AIGateway23(t *testing.T) {
 	})
 }
 
-// Test_AISync_AIGateway24 covers the AI Gateway 2.4 features: the fireworks,
-// togetherai and meta providers, agent and MCP server targets (Kong Upstreams
-// with balancers), the OpenAI decisions capability, model session affinity,
-// the key-auth principals cache, provider body size inheritance and the
-// Gemini endpoint derivation. Token Vault on a WebSocket realtime model is
-// left out: its datastore is Konnect-only, so a self-hosted gateway cannot
-// serve it.
 func Test_AISync_AIGateway24(t *testing.T) {
 	runWhenAIGateway(t, ">=2.4.0")
 	setup(t)
@@ -310,14 +298,11 @@ func Test_AISync_MultipleFiles(t *testing.T) {
 		"testdata/ai_sync/01-multiple-files/output2.yaml",
 	}
 
-	// Establish the expected AI-managed state by syncing the converted
-	// (ai2kong) configurations directly.
 	reset(t)
 	require.NoError(t, sync(ctx, outputFiles[0], outputFiles[1:]...))
 	expected, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 	require.NoError(t, err)
 
-	// `ai sync` of the two AI Gateway sources must reach the same state.
 	reset(t)
 	require.NoError(t, aiSync(ctx, inputFiles...))
 	afterSync, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")

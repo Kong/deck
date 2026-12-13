@@ -4,13 +4,11 @@ package integration
 
 import (
 	"context"
-	"io"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/acarl005/stripansi"
 	"github.com/kong/deck/sanitize"
 	"github.com/kong/go-database-reconciler/pkg/file"
 	"github.com/kong/go-kong/kong"
@@ -748,29 +746,14 @@ func Test_Dump_Deterministic_Sanitizer(t *testing.T) {
 			sanitizedOutput, err := sanitizer.Sanitize()
 			require.NoError(t, err)
 
-			// capture command output to be used during tests
-			// The pipe is drained concurrently: an OS pipe buffers only a
-			// fixed amount, so reading only after the write finishes
-			// deadlocks it once the output exceeds that buffer.
-			rescueStdout := os.Stdout
-			r, w, err := os.Pipe()
+			out, err := captureStdout(func() error {
+				return file.WriteContentToFile(sanitizedOutput, "-", file.YAML)
+			})
 			require.NoError(t, err)
-			os.Stdout = w
-			var out []byte
-			done := make(chan struct{})
-			go func() {
-				out, _ = io.ReadAll(r)
-				close(done)
-			}()
-			err = file.WriteContentToFile(sanitizedOutput, "-", file.YAML)
-			require.NoError(t, err)
-			w.Close()
-			os.Stdout = rescueStdout
-			<-done
 
 			expected, err := readFile(tc.expectedFile)
 			require.NoError(t, err)
-			require.Equal(t, expected, stripansi.Strip(string(out)))
+			require.Equal(t, expected, out)
 
 			// validate file content
 			validateOpts := []string{tc.expectedFile}
