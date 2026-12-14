@@ -1,5 +1,6 @@
 # Table of Contents
 
+- [v1.70.3](#v1703)
 - [v1.70.2](#v1702)
 - [v1.70.1](#v1701)
 - [v1.70.0](#v1700)
@@ -154,6 +155,15 @@
 - [v0.3.0](#v030)
 - [v0.2.0](#v020)
 - [v0.1.0](#v010)
+
+## [v1.70.3]
+> Release date: 2026/12/14
+
+### Breaking changes
+- None.
+
+### Chores
+- Updated `go-database-reconciler` and other dependencies, including a security update to `golang.org/x/net`.
 
 ## [v1.70.2]
 > Release date: 2026/12/04
@@ -2845,6 +2855,7 @@ No breaking changes have been introduced in this release.
 ### Summary
 
 Debut release of decK
+[v1.70.3]: https://github.com/Kong/deck/compare/v1.70.2...v1.70.3
 [v1.70.2]: https://github.com/Kong/deck/compare/v1.70.1...v1.70.2
 [v1.70.1]: https://github.com/Kong/deck/compare/v1.70.0...v1.70.1
 [v1.70.0]: https://github.com/Kong/deck/compare/v1.69.0...v1.70.0
