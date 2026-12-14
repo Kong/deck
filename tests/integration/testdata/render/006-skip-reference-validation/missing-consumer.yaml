@@ -1,0 +1,10 @@
+_format_version: "3.0"
+consumers:
+  - username: alice
+plugins:
+  - name: rate-limiting-advanced
+    consumer: 004a666e-66c0-47e9-9123-b5639f0707c9
+    config:
+      limit: [10]
+      window_size: [60]
+      sync_rate: -1
