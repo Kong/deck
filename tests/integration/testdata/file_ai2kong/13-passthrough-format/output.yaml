@@ -52,9 +52,9 @@ services:
   - name: openai-passthrough
     paths:
     - /ai
-    strip_path: false
+    strip_path: true
   - name: anthropic-passthrough
     paths:
     - /claude
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local

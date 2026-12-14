@@ -433,6 +433,30 @@ plugins:
   model: gemini-agentic
   name: ai-proxy-advanced
   route: gemini-beta-responses
+- config:
+    models:
+    - format: openai
+      name: balanced-gpt
+      providers:
+      - openai
+  name: ai-models-list
+  route: openai-models-ai
+- config:
+    models:
+    - format: openai
+      name: baseten-chat
+      providers:
+      - baseten
+  name: ai-models-list
+  route: openai-models-baseten
+- config:
+    models:
+    - format: anthropic
+      name: claude-mantle
+      providers:
+      - bedrock
+  name: ai-models-list
+  route: anthropic-models-mantle
 services:
 - name: ai-gateway
   routes:
@@ -442,30 +466,32 @@ services:
     name: openai-chat
     paths:
     - /ai/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-2
     paths:
     - /baseten/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-3
     paths:
+    - /mantle/chat/completions
     - /mantle/v1/chat/completions
     - /mantle/openai/v1/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-responses
     paths:
+    - /mantle/responses
     - /mantle/v1/responses
     - /mantle/openai/v1/responses
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -474,7 +500,9 @@ services:
     name: openai-responses-lifecycle
     paths:
     - ~/mantle/responses/.+
-    strip_path: false
+    - ~/mantle/v1/responses/.+
+    - ~/mantle/openai/v1/responses/.+
+    strip_path: true
     tags:
     - aigw:responses-lifecycle
   - methods:
@@ -483,7 +511,7 @@ services:
     name: anthropic-messages
     paths:
     - /mantle/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -491,7 +519,7 @@ services:
     name: bedrock-converse
     paths:
     - ~/runtime/model/(?<model_name>[^/]+)/converse(?:-stream)?
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -499,21 +527,21 @@ services:
     name: bedrock-invoke
     paths:
     - ~/runtime/model/(?<model_name>[^/]+)/invoke(?:-with-response-stream)?
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: bedrock-chat
     paths:
     - /runtime/openai/v1/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: bedrock-messages
     paths:
     - /runtime/anthropic/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -521,7 +549,7 @@ services:
     name: gemini-responses
     paths:
     - /gemini/v1/interactions
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -529,6 +557,27 @@ services:
     name: gemini-beta-responses
     paths:
     - /gemini/v1beta/interactions
+    strip_path: true
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-ai
+    paths:
+    - ~/ai/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-baseten
+    paths:
+    - ~/baseten/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: anthropic-models-mantle
+    paths:
+    - ~/mantle/v1/models/?$
     strip_path: false
   url: http://ai-gateway.upstream.local
 - name: limited-vendor-mcp

@@ -574,6 +574,87 @@ plugins:
       pepper: '{vault://env/principals-cache-pepper}'
   name: key-auth
   route: openai-chat-7
+- config:
+    models:
+    - format: openai
+      name: balanced-gpt
+      providers:
+      - openai
+  name: ai-models-list
+  route: openai-models-ai
+- config:
+    models:
+    - format: openai
+      name: pinned-size
+      providers:
+      - openai
+  name: ai-models-list
+  route: openai-models-pinned
+- config:
+    models:
+    - format: openai
+      name: fireworks-llama
+      providers:
+      - fireworks
+  name: ai-models-list
+  route: openai-models-fireworks
+- config:
+    models:
+    - format: anthropic
+      name: fireworks-llama
+      providers:
+      - fireworks
+  name: ai-models-list
+  route: anthropic-models-fireworks
+- config:
+    models:
+    - format: openai
+      name: together-chat
+      providers:
+      - togetherai
+  name: ai-models-list
+  route: openai-models-together
+- config:
+    models:
+    - format: openai
+      name: muse-spark
+      providers:
+      - meta
+  name: ai-models-list
+  route: openai-models-meta
+- config:
+    models:
+    - format: anthropic
+      name: muse-spark
+      providers:
+      - meta
+  name: ai-models-list
+  route: anthropic-models-meta
+- config:
+    models:
+    - format: openai
+      name: intelligent-routing
+      providers:
+      - openai
+  name: ai-models-list
+  route: openai-models-intelligent
+- config:
+    identity_realms: []
+    principals:
+      directory: my-directory
+      enabled: true
+    principals_cache:
+      pepper: '{vault://env/principals-cache-pepper}'
+  name: key-auth
+  route: openai-models-protected
+- config:
+    models:
+    - format: openai
+      name: protected-gpt
+      providers:
+      - openai
+  name: ai-models-list
+  route: openai-models-protected
 services:
 - name: ai-gateway
   routes:
@@ -583,35 +664,35 @@ services:
     name: openai-chat
     paths:
     - /ai/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-decisions
     paths:
     - /ai/v1/decisions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-2
     paths:
     - /pinned/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-3
     paths:
     - /fireworks/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-responses
     paths:
     - /fireworks/responses
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -620,7 +701,7 @@ services:
     name: openai-responses-lifecycle
     paths:
     - ~/fireworks/responses/.+
-    strip_path: false
+    strip_path: true
     tags:
     - aigw:responses-lifecycle
   - methods:
@@ -629,21 +710,21 @@ services:
     name: anthropic-messages
     paths:
     - /fireworks/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-4
     paths:
     - /together/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-responses-2
     paths:
     - /together/responses
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -652,7 +733,7 @@ services:
     name: openai-responses-lifecycle-2
     paths:
     - ~/together/responses/.+
-    strip_path: false
+    strip_path: true
     tags:
     - aigw:responses-lifecycle
   - methods:
@@ -661,14 +742,14 @@ services:
     name: openai-chat-5
     paths:
     - /meta/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-responses-3
     paths:
     - /meta/responses
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -677,7 +758,7 @@ services:
     name: openai-responses-lifecycle-3
     paths:
     - ~/meta/responses/.+
-    strip_path: false
+    strip_path: true
     tags:
     - aigw:responses-lifecycle
   - methods:
@@ -686,7 +767,7 @@ services:
     name: anthropic-messages-2
     paths:
     - /meta/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -694,7 +775,7 @@ services:
     name: gemini-enterprise-responses
     paths:
     - ~/gemini/v1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/interactions
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -702,20 +783,83 @@ services:
     name: gemini-enterprise-beta-responses
     paths:
     - ~/gemini/v1beta1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/interactions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-6
     paths:
     - /intelligent/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-7
     paths:
     - /protected/chat/completions
+    strip_path: true
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-ai
+    paths:
+    - ~/ai/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-pinned
+    paths:
+    - ~/pinned/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-fireworks
+    paths:
+    - ~/fireworks/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: anthropic-models-fireworks
+    paths:
+    - ~/fireworks/v1/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-together
+    paths:
+    - ~/together/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-meta
+    paths:
+    - ~/meta/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: anthropic-models-meta
+    paths:
+    - ~/meta/v1/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-intelligent
+    paths:
+    - ~/intelligent/models/?$
+    strip_path: false
+  - methods:
+    - GET
+    - OPTIONS
+    name: openai-models-protected
+    paths:
+    - ~/protected/models/?$
     strip_path: false
   url: http://ai-gateway.upstream.local
 - host: vendor-mcp-upstream

@@ -37,5 +37,5 @@ services:
     name: openai-skills
     paths:
     - /ai/skills
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local
