@@ -87,7 +87,13 @@ func Test_Dump_SelectTags_3x(t *testing.T) {
 			name:         "dump with select-tags >=3.12.0",
 			stateFile:    "testdata/dump/001-entities-with-tags/kong.yaml",
 			expectedFile: "testdata/dump/001-entities-with-tags/expected312.yaml",
-			runWhen:      ">=3.12.0",
+			runWhen:      ">=3.12.0 <3.17.0",
+		},
+		{
+			name:         "dump with select-tags >=3.17.0",
+			stateFile:    "testdata/dump/001-entities-with-tags/kong.yaml",
+			expectedFile: "testdata/dump/001-entities-with-tags/expected317.yaml",
+			runWhen:      ">=3.17.0",
 		},
 	}
 	for _, tc := range tests {
@@ -1584,8 +1590,13 @@ func Test_Dump_Plugin_Conditional(t *testing.T) {
 		},
 		{
 			name:         "dump plugin with conditional fields",
-			runWhen:      ">=3.15.0",
+			runWhen:      ">=3.15.0 <3.17.0",
 			expectedFile: "testdata/dump/012-plugin-conditional/expected315.yaml",
+		},
+		{
+			name:         "dump plugin with conditional fields",
+			runWhen:      ">=3.17.0",
+			expectedFile: "testdata/dump/012-plugin-conditional/expected317.yaml",
 		},
 	}
 

@@ -341,6 +341,45 @@ var (
 		},
 	}
 
+	plugin317 = []*kong.Plugin{
+		{
+			Name: kong.String("basic-auth"),
+			Protocols: []*string{
+				kong.String("grpc"),
+				kong.String("grpcs"),
+				kong.String("http"),
+				kong.String("https"),
+			},
+			Enabled: kong.Bool(true),
+			Config: kong.Configuration{
+				"anonymous":        "58076db2-28b6-423b-ba39-a797193017f7",
+				"hide_credentials": false,
+				"principals": map[string]any{
+					"directory":     string("default"),
+					"enabled":       bool(false),
+					"error_on_miss": bool(true),
+				},
+				"principals_cache": nil,
+				"realm":            string("service"),
+				"brute_force_protection": map[string]interface{}{
+					"redis": map[string]interface{}{
+						"cloud_authentication": nil,
+						"database":             float64(0),
+						"host":                 nil,
+						"password":             nil,
+						"port":                 float64(6379),
+						"server_name":          nil,
+						"ssl":                  false,
+						"ssl_verify":           true,
+						"timeout":              float64(2000),
+						"username":             nil,
+					},
+					"strategy": string("off"),
+				},
+			},
+		},
+	}
+
 	pluginKonnect = []*kong.Plugin{
 		{
 			Name: kong.String("basic-auth"),
@@ -685,6 +724,78 @@ var (
 			Config: kong.Configuration{
 				"ai_metrics":              false,
 				"bandwidth_metrics":       false,
+				"latency_metrics":         false,
+				"per_consumer":            false,
+				"status_code_metrics":     false,
+				"upstream_health_metrics": false,
+				"wasm_metrics":            nil,
+			},
+			Consumer: &kong.Consumer{
+				ID: kong.String("d2965b9b-0608-4458-a9f8-0b93d88d03b8"),
+			},
+		},
+	}
+
+	plugin_on_entities317x = []*kong.Plugin{ //nolint:revive
+		{
+			Name: kong.String("prometheus"),
+			Protocols: []*string{
+				kong.String("grpc"),
+				kong.String("grpcs"),
+				kong.String("http"),
+				kong.String("https"),
+			},
+			Enabled: kong.Bool(true),
+			Config: kong.Configuration{
+				"ai_metrics":              false,
+				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
+				"latency_metrics":         false,
+				"per_consumer":            false,
+				"status_code_metrics":     false,
+				"upstream_health_metrics": false,
+				"wasm_metrics":            nil,
+			},
+			Service: &kong.Service{
+				ID: kong.String("58076db2-28b6-423b-ba39-a797193017f7"),
+			},
+		},
+		{
+			Name: kong.String("prometheus"),
+			Protocols: []*string{
+				kong.String("grpc"),
+				kong.String("grpcs"),
+				kong.String("http"),
+				kong.String("https"),
+			},
+			Enabled: kong.Bool(true),
+			Config: kong.Configuration{
+				"ai_metrics":              false,
+				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
+				"latency_metrics":         false,
+				"per_consumer":            false,
+				"status_code_metrics":     false,
+				"upstream_health_metrics": false,
+				"wasm_metrics":            nil,
+			},
+			Route: &kong.Route{
+				ID: kong.String("87b6a97e-f3f7-4c47-857a-7464cb9e202b"),
+			},
+		},
+		{
+			Name: kong.String("prometheus"),
+			Protocols: []*string{
+				kong.String("grpc"),
+				kong.String("grpcs"),
+				kong.String("http"),
+				kong.String("https"),
+			},
+			Enabled: kong.Bool(true),
+			Config: kong.Configuration{
+				"ai_metrics":              false,
+				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
 				"latency_metrics":         false,
 				"per_consumer":            false,
 				"status_code_metrics":     false,
@@ -3515,6 +3626,7 @@ var (
 					"enabled":       bool(false),
 					"error_on_miss": bool(true),
 				},
+				"principals_cache": nil,
 				"realm":            nil, // This is present on 3.7.x+
 				"run_on_preflight": true,
 			},
@@ -4064,7 +4176,15 @@ func Test_Sync_BasicAuth_Plugin_From_36(t *testing.T) {
 			expectedState: utils.KongRawState{
 				Plugins: plugin315,
 			},
-			runWhen: ">=3.15.0",
+			runWhen: ">=3.15.0 <3.17.0",
+		},
+		{
+			name:     "create a plugin 3.17+",
+			kongFile: "testdata/sync/003-create-a-plugin/kong3x.yaml",
+			expectedState: utils.KongRawState{
+				Plugins: plugin317,
+			},
+			runWhen: ">=3.17.0",
 		},
 	}
 	for _, tc := range tests {
@@ -5249,7 +5369,7 @@ func Test_Sync_PluginsOnEntitiesFrom_3_0_0(t *testing.T) {
 			runWhen: ">=3.12.0 <3.14.0",
 		},
 		{
-			name:     "create plugins on services, routes and consumers >=3.12.0",
+			name:     "create plugins on services, routes and consumers >=3.14.0",
 			kongFile: "testdata/sync/xxx-plugins-on-entities/kong.yaml",
 			expectedState: utils.KongRawState{
 				Services:  svc1_207,
@@ -5257,7 +5377,18 @@ func Test_Sync_PluginsOnEntitiesFrom_3_0_0(t *testing.T) {
 				Plugins:   plugin_on_entities312x,
 				Consumers: consumer,
 			},
-			runWhen: ">=3.14.0",
+			runWhen: ">=3.14.0 <3.17.0",
+		},
+		{
+			name:     "create plugins on services, routes and consumers >=3.17.0",
+			kongFile: "testdata/sync/xxx-plugins-on-entities/kong.yaml",
+			expectedState: utils.KongRawState{
+				Services:  svc1_207,
+				Routes:    route314x,
+				Plugins:   plugin_on_entities317x,
+				Consumers: consumer,
+			},
+			runWhen: ">=3.17.0",
 		},
 	}
 
