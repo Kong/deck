@@ -12,6 +12,14 @@ on:
         description: 'decK Branch'
         required: true
         default: 'main'
+      enable_incremental_sync:
+        description: 'Enable KONG_INCREMENTAL_SYNC for the gateway (on/off)'
+        required: false
+        type: choice
+        default: 'off'
+        options:
+          - 'on'
+          - 'off'
 jobs:
   integration:
     timeout-minutes: ${{ fromJSON(vars.DECK_WORKFLOW_GW_TIMEOUT) }}
@@ -47,6 +55,7 @@ jobs:
       - name: Setup Kong
         env:
           KONG_LICENSE_DATA: ${{ steps.license.outputs.license }}
+          KONG_INCREMENTAL_SYNC: ${{ inputs.enable_incremental_sync }}
         run: make setup-kong-ee
       - name: Run integration tests
         env:
