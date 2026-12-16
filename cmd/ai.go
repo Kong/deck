@@ -16,8 +16,11 @@ import (
 // configuration on Konnect.
 const aiGatewayDocsURL = "https://developer.konghq.com/ai-gateway/kongctl"
 
-// aiGatewayMinRuntimeVersion is the newest AI Gateway release the converter
-// knows, so conversion keeps emitting the newest output shape.
+// aiGatewayMinRuntimeVersion is the default conversion target of
+// `file ai2kong` and `ai sync`: the newest AI Gateway release this deck
+// supports. Both commands take --min-runtime-version to convert for an older
+// supported release instead, and both default to the same value so that
+// `ai sync` stays the direct equivalent of `file ai2kong | gateway sync`.
 const aiGatewayMinRuntimeVersion = "2.4"
 
 // flagIncludeCustomPolicyDefinitions is the `ai sync`/`ai dump` flag that opts
@@ -45,8 +48,12 @@ func newAiSubCmd() *cobra.Command {
 // issues are returned as a single joined error, because the converter leaves
 // the affected entities out of the output and syncing that would prune them.
 // Warnings are returned even on error, as they often explain it.
-func convertAIGatewaySource(src []byte) ([]byte, []string, error) {
-	result, err := ai2kong.Convert(src, ai2kong.Options{MinRuntimeVersion: aiGatewayMinRuntimeVersion})
+//
+// minRuntimeVersion is the MAJOR.MINOR AI Gateway release the converted
+// configuration must run on; conversion omits (and warns about) features
+// newer than it.
+func convertAIGatewaySource(src []byte, minRuntimeVersion string) ([]byte, []string, error) {
+	result, err := ai2kong.Convert(src, ai2kong.Options{MinRuntimeVersion: minRuntimeVersion})
 	if err != nil {
 		return nil, nil, err
 	}
