@@ -414,6 +414,7 @@ var (
 					"enabled":       bool(false),
 					"error_on_miss": bool(true),
 				},
+				"principals_cache": nil,
 			},
 		},
 	}
@@ -821,6 +822,7 @@ var (
 			Config: kong.Configuration{
 				"ai_metrics":              false,
 				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
 				"latency_metrics":         false,
 				"per_consumer":            false,
 				"status_code_metrics":     false,
@@ -843,6 +845,7 @@ var (
 			Config: kong.Configuration{
 				"ai_metrics":              false,
 				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
 				"latency_metrics":         false,
 				"per_consumer":            false,
 				"status_code_metrics":     false,
@@ -865,6 +868,7 @@ var (
 			Config: kong.Configuration{
 				"ai_metrics":              false,
 				"bandwidth_metrics":       false,
+				"config_risk_metrics":     false,
 				"latency_metrics":         false,
 				"per_consumer":            false,
 				"status_code_metrics":     false,
@@ -2083,6 +2087,7 @@ var (
 					"enabled":       bool(false),
 					"error_on_miss": bool(true),
 				},
+				"principals_cache": nil,
 				"realm":            nil, // This is present on 3.7.x+
 				"run_on_preflight": true,
 			},
@@ -13174,6 +13179,7 @@ func testSyncPluginConditionalKonnectImpl(t *testing.T) {
 						"enabled":       bool(false),
 						"error_on_miss": bool(true),
 					},
+					"principals_cache": nil,
 					"realm":            nil,
 					"run_on_preflight": bool(true),
 				},

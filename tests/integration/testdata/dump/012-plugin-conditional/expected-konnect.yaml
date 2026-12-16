@@ -19,6 +19,7 @@ plugins:
       directory: default
       enabled: false
       error_on_miss: true
+    principals_cache: null
     realm: null
     run_on_preflight: true
   enabled: true
