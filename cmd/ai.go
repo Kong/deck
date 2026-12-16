@@ -19,8 +19,7 @@ const aiGatewayDocsURL = "https://developer.konghq.com/ai-gateway/kongctl"
 // aiGatewayMinRuntimeVersion is the default conversion target of
 // `file ai2kong` and `ai sync`: the newest AI Gateway release this deck
 // supports. Both commands take --min-runtime-version to convert for an older
-// supported release instead, and both default to the same value so that
-// `ai sync` stays the direct equivalent of `file ai2kong | gateway sync`.
+// release.
 const aiGatewayMinRuntimeVersion = "2.4"
 
 // flagIncludeCustomPolicyDefinitions is the `ai sync`/`ai dump` flag that opts

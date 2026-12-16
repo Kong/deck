@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"io"
 	"os"
@@ -10,7 +9,6 @@ import (
 	"strings"
 
 	"dario.cat/mergo"
-	"github.com/blang/semver/v4"
 	"github.com/kong/go-database-reconciler/pkg/cprint"
 	"github.com/kong/go-database-reconciler/pkg/file"
 	"github.com/kong/go-database-reconciler/pkg/utils"
@@ -38,13 +36,6 @@ func executeAiSync(cmd *cobra.Command, _ []string) error {
 		minRuntimeVersion = aiSyncMinRuntimeVersion
 	}
 
-	// The conversion must target a gateway old enough to run the result: a
-	// newer default (or --min-runtime-version) against an older gateway would
-	// fail mid-sync on the first feature the gateway cannot serve. Warn, and
-	// point at the flag, rather than silently converting for a version the
-	// target is not.
-	warnIfSyncTargetOlderThanConversion(ctx, minRuntimeVersion)
-
 	targetContent, err := buildAiSyncTargetContent(aiSyncSourceFiles, minRuntimeVersion)
 	if err != nil {
 		return err
@@ -65,8 +56,11 @@ func executeAiSync(cmd *cobra.Command, _ []string) error {
 	// already use, so the shared sync path doesn't need to know it exists.
 	dumpConfig.IncludePluginDefinitions = aiSyncIncludeCustomPolicyDefinitions
 
+	// The conversion target is passed through so syncContent can warn when
+	// the gateway is older than it, reusing the Kong version fetch the sync
+	// performs anyway.
 	return syncContent(ctx, targetContent, false, aiSyncParallelism, 0,
-		aiSyncWorkspace, aiSyncJSONOutput, ApplyTypeFull)
+		aiSyncWorkspace, aiSyncJSONOutput, ApplyTypeFull, minRuntimeVersion)
 }
 
 // buildAiSyncTargetContent reads every AI Gateway source referenced by
@@ -208,57 +202,13 @@ This is the direct equivalent of running 'deck file ai2kong' followed by
 	return aiSyncCmd
 }
 
-// warnIfSyncTargetOlderThanConversion warns when the gateway being synced to
-// is older than the version the sources are converted for. Since `ai sync` is
-// the direct equivalent of `file ai2kong | gateway sync`, both default to the
-// same conversion target (the newest AI Gateway this deck supports), and that
-// default can postdate an older — still supported — target gateway. The
-// converted config then references plugins or fields the gateway cannot
-// serve, and the sync fails on the first such entity. Point the user at
-// --min-runtime-version instead of silently converting for a different
-// version than `file ai2kong` would.
-func warnIfSyncTargetOlderThanConversion(ctx context.Context, minRuntimeVersion string) {
-	targetMinor, err := aiSyncVersionToMinor(minRuntimeVersion)
-	if err != nil {
-		return
-	}
-
-	version, err := fetchKongVersion(ctx, rootConfig.ForWorkspace(aiSyncWorkspace))
-	if err != nil {
-		// Reaching the gateway is the sync's own job to report; a failed
-		// probe here must not preempt it with a different error.
-		return
-	}
-
-	gatewayMinor, err := aiSyncVersionToMinor(version)
-	if err != nil {
-		return
-	}
-
-	target, err := semver.ParseTolerant(targetMinor)
-	if err != nil {
-		return
-	}
-	gateway, err := semver.ParseTolerant(gatewayMinor)
-	if err != nil {
-		return
-	}
-
-	if gateway.LT(target) {
-		cprint.UpdatePrintf("Warning: converting AI Gateway sources for %s, but the target Kong gateway is %s. "+
-			"Entities newer than the gateway will fail to sync. "+
-			"Use --min-runtime-version %s to convert for the target gateway instead.\n",
-			targetMinor, gatewayMinor, gatewayMinor)
-	}
-}
-
 // aiSyncVersionToMinor reduces a full gateway version (e.g. "2.4.1.0") to its
 // MAJOR.MINOR prefix (e.g. "2.4"), the form the converter's MinRuntimeVersion
 // and the Konnect AI Gateway API's min_runtime_version expect.
 func aiSyncVersionToMinor(version string) (string, error) {
 	parts := strings.Split(version, ".")
 	if len(parts) < 2 {
-		return "", fmt.Errorf("Kong version %q lacks a minor component", version)
+		return "", fmt.Errorf("kong version %q lacks a minor component", version)
 	}
 	return parts[0] + "." + parts[1], nil
 }

@@ -210,7 +210,7 @@ func syncMain(ctx context.Context, filenames []string, dry bool, parallelism,
 	if err != nil {
 		return err
 	}
-	return syncContent(ctx, targetContent, dry, parallelism, delay, workspace, enableJSONOutput, applyType)
+	return syncContent(ctx, targetContent, dry, parallelism, delay, workspace, enableJSONOutput, applyType, "")
 }
 
 // initJSONOutput resets the shared JSON output report at the start of a command.
@@ -235,8 +235,13 @@ func initJSONOutput() {
 // reused by commands (such as `ai sync`) that build their target content
 // in-memory rather than reading it from files. Callers are responsible for
 // calling initJSONOutput when JSON output is enabled.
+//
+// minRuntimeVersion is the AI Gateway version the target content was converted
+// for, or "" when it was not converted (gateway sync/apply/diff paths). It is
+// only used for the older-target advisory below.
 func syncContent(ctx context.Context, targetContent *file.Content, dry bool, parallelism,
 	delay int, workspace string, enableJSONOutput bool, applyType ApplyType,
+	minRuntimeVersion string,
 ) error {
 	err := validateSkipConsumersWithLookupTags(targetContent)
 	if err != nil {
@@ -337,6 +342,11 @@ func syncContent(ctx context.Context, targetContent *file.Content, dry bool, par
 	parsedKongVersion, err = reconcilerUtils.ParseKongVersion(kongVersion)
 	if err != nil {
 		return fmt.Errorf("parsing Kong version: %w", err)
+	}
+
+	// Warn if trying to sync to an older version of AI Gateway runtime
+	if minRuntimeVersion != "" {
+		warnConversionTargetNewerThanGateway(parsedKongVersion, minRuntimeVersion, enableJSONOutput)
 	}
 
 	if parsedKongVersion.GTE(reconcilerUtils.Kong300Version) &&
@@ -952,6 +962,29 @@ func fetchKongRootAndVersion(
 func fetchKongVersion(ctx context.Context, config reconcilerUtils.KongClientConfig) (string, error) {
 	_, version, err := fetchKongRootAndVersion(ctx, config)
 	return version, err
+}
+
+// warnConversionTargetNewerThanGateway warns when an AI Gateway conversion
+// target (syncContent's minRuntimeVersion) postdates the AI gateway being
+// synced to.
+func warnConversionTargetNewerThanGateway(gateway semver.Version, minRuntimeVersion string, jsonOutputEnabled bool) {
+	target, err := semver.ParseTolerant(minRuntimeVersion)
+	if err != nil {
+		return
+	}
+
+	if gateway.LT(target) {
+		warning := fmt.Sprintf(
+			"converting AI Gateway sources for %s, but the target Kong gateway is %s. "+
+				"Entities newer than the gateway will fail to sync. "+
+				"Use --min-runtime-version %d.%d to convert for the target gateway instead.",
+			minRuntimeVersion, gateway, gateway.Major, gateway.Minor)
+		if jsonOutputEnabled {
+			jsonOutput.Warnings = append(jsonOutput.Warnings, warning)
+		} else {
+			cprint.UpdatePrintf("Warning: %s\n", warning)
+		}
+	}
 }
 
 func validateNoArgs(_ *cobra.Command, args []string) error {
