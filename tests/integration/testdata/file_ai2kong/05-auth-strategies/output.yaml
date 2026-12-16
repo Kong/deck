@@ -43,6 +43,8 @@ plugins:
   model: openai-gpt-5-4
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     anonymous: anonymous
     cache_tokens_salt: LNzaN7n85dxFWfqmZKCaFcTehSDNfozB
@@ -55,26 +57,6 @@ plugins:
     - x-api-key
   name: key-auth
   route: openai-chat
-- config:
-    anonymous: anonymous
-    cache_tokens_salt: LNzaN7n85dxFWfqmZKCaFcTehSDNfozB
-    issuer: https://dev-123456.okta.com/oauth2/default
-  name: openid-connect
-  route: openai-models-ai
-- config:
-    anonymous: anonymous
-    key_names:
-    - x-api-key
-  name: key-auth
-  route: openai-models-ai
-- config:
-    models:
-    - format: openai
-      name: openai-gpt-5-4
-      providers:
-      - openai
-  name: ai-models-list
-  route: openai-models-ai
 services:
 - name: ai-gateway
   routes:
@@ -85,11 +67,4 @@ services:
     paths:
     - /ai/chat/completions
     strip_path: true
-  - methods:
-    - GET
-    - OPTIONS
-    name: openai-models-ai
-    paths:
-    - ~/ai/models/?$
-    strip_path: false
   url: http://ai-gateway.upstream.local

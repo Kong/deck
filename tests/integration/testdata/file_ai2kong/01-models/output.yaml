@@ -56,6 +56,8 @@ plugins:
   model: gpt-4o
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     balancer:
       algorithm: round-robin
@@ -99,20 +101,8 @@ plugins:
   model: gpt-5.4
   name: ai-proxy-advanced
   route: openai-chat
-- config:
-    models:
-    - format: openai
-      name: gpt-4o
-      providers:
-      - openai
-      - azure
-    - format: openai
-      name: gpt-5.4
-      providers:
-      - openai
-      - azure
-  name: ai-models-list
-  route: openai-models-ai
+  tags:
+  - ai-gateway-model-unlisted
 services:
 - name: ai-gateway
   routes:
@@ -123,11 +113,4 @@ services:
     paths:
     - /ai/chat/completions
     strip_path: true
-  - methods:
-    - GET
-    - OPTIONS
-    name: openai-models-ai
-    paths:
-    - ~/ai/models/?$
-    strip_path: false
   url: http://ai-gateway.upstream.local

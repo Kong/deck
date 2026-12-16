@@ -28,6 +28,9 @@ models:
       balancer:
         algorithm: round-robin
         slots: 10000
+      # Listed false keeps the model off the ai-models-list output, which only
+      # AI Gateway >= 2.4 serves. Model-list coverage lives in 18-ai-gateway-2.4.
+      listed: false
   - type: model
     display_name: gpt-5.4
     name: gpt-5.4
@@ -57,6 +60,8 @@ models:
       balancer:
         algorithm: round-robin
         slots: 10000
+      # Listed false: see the first model.
+      listed: false
 model_providers:
   - type: openai
     display_name: OpenAI Main

@@ -57,6 +57,8 @@ plugins:
   model: guarded-gpt
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     allow_patterns:
     - ^safe
@@ -76,17 +78,6 @@ plugins:
   model: guarded-gpt
   name: acl
   route: openai-chat
-- config:
-    models:
-    - access:
-        allow:
-        - premium-users
-      format: openai
-      name: guarded-gpt
-      providers:
-      - openai
-  name: ai-models-list
-  route: openai-models-ai
 services:
 - name: ai-gateway
   routes:
@@ -97,13 +88,6 @@ services:
     paths:
     - /ai/chat/completions
     strip_path: true
-  - methods:
-    - GET
-    - OPTIONS
-    name: openai-models-ai
-    paths:
-    - ~/ai/models/?$
-    strip_path: false
   url: http://ai-gateway.upstream.local
 vaults:
 - config:

@@ -56,6 +56,8 @@ plugins:
   model: balanced-gpt
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     max_request_body_size: 8388608
     sources:
@@ -98,6 +100,8 @@ plugins:
   model: baseten-chat
   name: ai-proxy-advanced
   route: openai-chat-2
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     max_request_body_size: 20000000
     sources:
@@ -233,6 +237,8 @@ plugins:
   model: claude-mantle
   name: ai-proxy-advanced
   route: anthropic-messages
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     max_request_body_size: 20000000
     sources:
@@ -433,30 +439,6 @@ plugins:
   model: gemini-agentic
   name: ai-proxy-advanced
   route: gemini-beta-responses
-- config:
-    models:
-    - format: openai
-      name: balanced-gpt
-      providers:
-      - openai
-  name: ai-models-list
-  route: openai-models-ai
-- config:
-    models:
-    - format: openai
-      name: baseten-chat
-      providers:
-      - baseten
-  name: ai-models-list
-  route: openai-models-baseten
-- config:
-    models:
-    - format: anthropic
-      name: claude-mantle
-      providers:
-      - bedrock
-  name: ai-models-list
-  route: anthropic-models-mantle
 services:
 - name: ai-gateway
   routes:
@@ -558,27 +540,6 @@ services:
     paths:
     - /gemini/v1beta/interactions
     strip_path: true
-  - methods:
-    - GET
-    - OPTIONS
-    name: openai-models-ai
-    paths:
-    - ~/ai/models/?$
-    strip_path: false
-  - methods:
-    - GET
-    - OPTIONS
-    name: openai-models-baseten
-    paths:
-    - ~/baseten/models/?$
-    strip_path: false
-  - methods:
-    - GET
-    - OPTIONS
-    name: anthropic-models-mantle
-    paths:
-    - ~/mantle/v1/models/?$
-    strip_path: false
   url: http://ai-gateway.upstream.local
 - name: limited-vendor-mcp
   routes:

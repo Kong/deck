@@ -405,6 +405,17 @@ func aiSync(ctx context.Context, sourceFiles ...string) error {
 	return deckCmd.ExecuteContext(ctx)
 }
 
+// aiSyncAtVersion is aiSync with --min-runtime-version set, converting the
+// sources for the given AI Gateway version instead of the target gateway's
+// detected one.
+func aiSyncAtVersion(ctx context.Context, minRuntimeVersion string, sourceFiles ...string) error {
+	deckCmd := cmd.NewRootCmd()
+	args := append([]string{"ai", "sync", "--min-runtime-version", minRuntimeVersion}, sourceFiles...)
+	args = append(args, "--yes")
+	deckCmd.SetArgs(args)
+	return deckCmd.ExecuteContext(ctx)
+}
+
 // captureStdout runs fn with os.Stdout redirected into an in-memory pipe and
 // returns everything fn wrote. The pipe must be drained concurrently with fn:
 // an OS pipe buffers only a fixed amount, so reading only after fn returns

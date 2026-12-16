@@ -38,6 +38,9 @@ model_providers:
 # Models are sorted by name, the order `ai dump` returns them in. Three of them
 # use the openai format, and the converter numbers their routes in model order
 # (openai-chat, openai-chat-2, ...), so the dump round trip needs that order.
+# Every model sets listed false: the ai-models-list plugin only AI Gateway
+# >= 2.4 serves must stay out of this 2.3-features fixture's conversion, and
+# model-list coverage lives in 18-ai-gateway-2.4.
 models:
   # http_5xx and http_413 are the failover criteria values new in 2.3.
   - type: model
@@ -50,6 +53,7 @@ models:
       balancer:
         algorithm: round-robin
         failover_criteria: [error, timeout, http_429, http_5xx, http_413]
+      listed: false
     targets:
       - name: gpt-4o
         provider: openai-main
@@ -66,6 +70,7 @@ models:
     formats: [{type: openai}]
     config:
       route: {paths: [/baseten]}
+      listed: false
     targets:
       - name: deepseek-ai/DeepSeek-V4-Pro-0813
         provider: baseten-prod
@@ -85,6 +90,7 @@ models:
     formats: [{type: "*"}]
     config:
       route: {paths: [/mantle]}
+      listed: false
     targets:
       - name: anthropic.claude-sonnet-4-5
         provider: bedrock-prod
@@ -100,6 +106,7 @@ models:
     formats: [{type: bedrock}]
     config:
       route: {paths: [/runtime]}
+      listed: false
     targets:
       - name: anthropic.claude-sonnet-4-5
         provider: bedrock-prod
@@ -117,6 +124,7 @@ models:
     formats: [{type: gemini}]
     config:
       route: {paths: [/gemini]}
+      listed: false
     targets:
       - name: gemini-2.5-pro
         provider: gemini-prod

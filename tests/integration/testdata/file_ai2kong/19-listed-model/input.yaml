@@ -1,0 +1,23 @@
+# A single listed model (listed defaults to true), for verifying that `ai sync`
+# converts for the target gateway's detected version: the ai-models-list plugin
+# of its 2.4-shape conversion must only be synced onto a >= 2.4 gateway.
+models:
+  - type: model
+    display_name: Listed GPT
+    name: listed-gpt
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config:
+      route: {paths: [/listed]}
+    targets:
+      - name: gpt-4o
+        provider: openai-main
+        config: {type: openai}
+model_providers:
+  - type: openai
+    display_name: OpenAI Main
+    name: openai-main
+    config:
+      auth:
+        type: basic
+        headers: [{name: Authorization, value: "{vault://env/openai-key}"}]
