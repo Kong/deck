@@ -5,7 +5,7 @@ _info:
 services:
 - name: upstream-mcp
   routes:
-  - name: upstream-mcp
+  - name: upstream-mcp-route
     paths:
     - /mcp/upstream
     plugins:

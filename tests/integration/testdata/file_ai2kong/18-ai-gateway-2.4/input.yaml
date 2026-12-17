@@ -44,6 +44,9 @@ model_providers:
         headers:
           - name: Authorization
             value: "{vault://env/openai-key}"
+# Models are sorted by name: `ai dump` returns them in that order, and the
+# converter numbers shared-endpoint routes (openai-chat, openai-chat-2, ...)
+# in model order, so the dump round trip needs the authored order to match.
 models:
   - type: model
     display_name: Balanced GPT
@@ -65,28 +68,6 @@ models:
         provider: openai-main
         config: {type: openai}
   - type: model
-    display_name: Pinned Body Size
-    name: pinned-size
-    capabilities: [generate]
-    formats: [{type: openai}]
-    config:
-      route: {paths: [/pinned]}
-      max_request_body_size: 1048576
-      balancer:
-        algorithm: round-robin
-        session_affinity:
-          enabled: true
-          storage:
-            type: redis
-            datastore: {name: affinity-redis}
-    datastores:
-      - name: affinity-redis
-        purpose: session-affinity
-    targets:
-      - name: gpt-5-mini
-        provider: openai-main
-        config: {type: openai}
-  - type: model
     display_name: Fireworks Llama
     name: fireworks-llama
     capabilities: [generate, agentic]
@@ -97,30 +78,6 @@ models:
       - name: accounts/fireworks/models/llama-v3p1-8b-instruct
         provider: fireworks-prod
         config: {type: fireworks}
-  - type: model
-    display_name: Together Chat
-    name: together-chat
-    capabilities: [generate, agentic]
-    formats: [{type: openai}]
-    config:
-      route: {paths: [/together]}
-    targets:
-      - name: deepseek-ai/DeepSeek-V3
-        provider: togetherai-prod
-        config: {type: togetherai}
-  - type: model
-    display_name: Muse Spark
-    name: muse-spark
-    capabilities: [generate, agentic]
-    formats: [{type: openai}, {type: anthropic}]
-    config:
-      route: {paths: [/meta]}
-    targets:
-      - name: muse-spark-1.3
-        provider: meta-prod
-        config: {type: meta}
-  # 2.4 derives the Gemini host from location_id, so the converter leaves
-  # gcp_environment as authored instead of filling api_endpoint.
   - type: model
     display_name: Gemini Agentic
     name: gemini-agentic
@@ -169,6 +126,41 @@ models:
         provider: openai-main
         config: {type: openai}
   - type: model
+    display_name: Muse Spark
+    name: muse-spark
+    capabilities: [generate, agentic]
+    formats: [{type: openai}, {type: anthropic}]
+    config:
+      route: {paths: [/meta]}
+    targets:
+      - name: muse-spark-1.3
+        provider: meta-prod
+        config: {type: meta}
+  # 2.4 derives the Gemini host from location_id, so the converter leaves
+  # gcp_environment as authored instead of filling api_endpoint.
+  - type: model
+    display_name: Pinned Body Size
+    name: pinned-size
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config:
+      route: {paths: [/pinned]}
+      max_request_body_size: 1048576
+      balancer:
+        algorithm: round-robin
+        session_affinity:
+          enabled: true
+          storage:
+            type: redis
+            datastore: {name: affinity-redis}
+    datastores:
+      - name: affinity-redis
+        purpose: session-affinity
+    targets:
+      - name: gpt-5-mini
+        provider: openai-main
+        config: {type: openai}
+  - type: model
     display_name: Protected GPT
     name: protected-gpt
     capabilities: [generate]
@@ -182,6 +174,17 @@ models:
         config: {type: openai}
     access:
       auth_strategies: [key-auth-principals]
+  - type: model
+    display_name: Together Chat
+    name: together-chat
+    capabilities: [generate, agentic]
+    formats: [{type: openai}]
+    config:
+      route: {paths: [/together]}
+    targets:
+      - name: deepseek-ai/DeepSeek-V3
+        provider: togetherai-prod
+        config: {type: togetherai}
 agents:
   - name: booking
     type: a2a

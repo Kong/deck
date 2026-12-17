@@ -6,7 +6,7 @@ services:
 - host: localhost
   name: secure-flights-mcp-2-1
   routes:
-  - name: secure-flights-mcp-2-1
+  - name: secure-flights-mcp-2-1-route
     paths:
     - /mcp/secure-flights-2-1
     plugins:
@@ -32,7 +32,7 @@ services:
       name: ai-mcp-proxy
 - name: vendor-mcp-upstream
   routes:
-  - name: vendor-mcp-upstream
+  - name: vendor-mcp-upstream-route
     paths:
     - /mcp/vendor-upstream
     plugins:
