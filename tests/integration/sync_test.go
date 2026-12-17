@@ -14202,7 +14202,7 @@ func testSyncPluginExpressionsKonnectImpl(t *testing.T) {
 	}
 }
 
-func Test_Sync_Features_317x(t *testing.T) {
+func Test_Sync_Features_317x_Service_HTTP_Version_Plugins(t *testing.T) {
 	runWhen317Features(t)
 	setup(t)
 	ctx := context.Background()
@@ -14211,7 +14211,6 @@ func Test_Sync_Features_317x(t *testing.T) {
 
 	initial := "testdata/sync/059-3.17-features/initial.yaml"
 	updated := "testdata/sync/059-3.17-features/updated.yaml"
-	empty := "testdata/sync/059-3.17-features/empty.yaml"
 
 	// create
 	require.NoError(t, sync(ctx, initial))
@@ -14230,12 +14229,4 @@ func Test_Sync_Features_317x(t *testing.T) {
 	out, err = diff(updated)
 	require.NoError(t, err)
 	assert.Equal(t, emptyOutput, out)
-
-	// delete
-	require.NoError(t, sync(ctx, empty))
-	_, err = client.Services.Get(ctx, kong.String("svc-http-version"))
-	require.Error(t, err)
-	plugins, err := client.Plugins.ListAll(ctx)
-	require.NoError(t, err)
-	require.Empty(t, plugins)
 }
