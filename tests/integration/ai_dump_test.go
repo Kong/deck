@@ -83,7 +83,8 @@ type aiDumpTestCase struct {
 // there is no static fixture to compare against. Instead we assert the property
 // that matters: `ai dump` is a faithful inverse of `ai sync`. After seeding Kong
 // from an AI Gateway source, the dumped configuration must, when synced again,
-// reproduce exactly the same AI-managed Kong state.
+// reproduce exactly the same AI-managed Kong state. If `ai dump` dropped or
+// mangled any entity, the round-tripped state would diverge.
 //
 // State is compared via `deck gateway dump` (scoped to the managed_by:deck-ai
 // tag, IDs stripped) using the same structural comparison as Test_AISync.
@@ -93,15 +94,20 @@ func runAIDumpCases(t *testing.T, tests []aiDumpTestCase) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			// Seed Kong from the AI Gateway source and capture the resulting
+			// AI-managed state as the reference.
 			reset(t)
 			require.NoError(t, aiSync(ctx, tc.inputFile))
 			reference, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 			require.NoError(t, err)
 
+			// `ai dump` reverts the state back to AI Gateway format.
 			aiConfig, err := aiDump("-o", "-")
 			require.NoError(t, err)
 			require.NotEmpty(t, aiConfig)
 
+			// Round-trip: syncing the dumped AI Gateway config into a fresh Kong
+			// must reproduce the same AI-managed state.
 			if !tc.skipRoundTrip {
 				roundTripFile := filepath.Join(t.TempDir(), "ai-dump.yaml")
 				require.NoError(t, os.WriteFile(roundTripFile, []byte(aiConfig), 0o600))
@@ -205,15 +211,8 @@ func Test_AIDump_AIGateway24(t *testing.T) {
 
 	runAIDumpCases(t, []aiDumpTestCase{
 		{
-			// The round trip is skipped: on revert, Kong has already stored
-			// the schema defaults it filled into the gemini target's
-			// options.gemini (service, api_endpoint, endpoint_id), the
-			// reverted config carries them inside gcp_environment, and
-			// re-converting hoists the unknown keys into the target options,
-			// which the ai-proxy-advanced schema rejects.
-			name:          "ai gateway 2.4 features",
-			inputFile:     "testdata/file_ai2kong/18-ai-gateway-2.4/input.yaml",
-			skipRoundTrip: true,
+			name:      "ai gateway 2.4 features",
+			inputFile: "testdata/file_ai2kong/18-ai-gateway-2.4/input.yaml",
 		},
 	})
 }

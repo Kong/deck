@@ -417,9 +417,7 @@ func aiSyncAtVersion(ctx context.Context, minRuntimeVersion string, sourceFiles 
 }
 
 // captureStdout runs fn with os.Stdout redirected into an in-memory pipe and
-// returns everything fn wrote. The pipe must be drained concurrently with fn:
-// an OS pipe buffers only a fixed amount, so reading only after fn returns
-// deadlocks fn once its output exceeds that buffer.
+// returns everything fn wrote - so that we are not limited by OS buffer.
 func captureStdout(fn func() error) (string, error) {
 	rescueStdout := os.Stdout
 	r, w, err := os.Pipe()

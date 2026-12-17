@@ -1,6 +1,5 @@
-# A single listed model (listed defaults to true), for verifying that `ai sync`
-# converts for the target gateway's detected version: the ai-models-list plugin
-# of its 2.4-shape conversion must only be synced onto a >= 2.4 gateway.
+# A single listed model (listed defaults to true): its 2.4-shape conversion
+# carries an ai-models-list plugin, its 2.2 conversion does not.
 models:
   - type: model
     display_name: Listed GPT

@@ -1,5 +1,3 @@
-# Token Vault on a WebSocket realtime model stays out: its datastore is
-# Konnect-only, so a self-hosted gateway cannot serve it.
 model_providers:
   - type: fireworks
     display_name: Fireworks Production

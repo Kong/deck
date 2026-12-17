@@ -38,9 +38,6 @@ model_providers:
 # Models are sorted by name, the order `ai dump` returns them in. Three of them
 # use the openai format, and the converter numbers their routes in model order
 # (openai-chat, openai-chat-2, ...), so the dump round trip needs that order.
-# Every model sets listed false: the ai-models-list plugin only AI Gateway
-# >= 2.4 serves must stay out of this 2.3-features fixture's conversion, and
-# model-list coverage lives in 18-ai-gateway-2.4.
 models:
   # http_5xx and http_413 are the failover criteria values new in 2.3.
   - type: model
