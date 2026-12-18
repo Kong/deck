@@ -1459,3 +1459,32 @@ func testApplyPluginExpressionsKonnectImpl(t *testing.T) {
 
 	testKongState(t, client, true, false, expectedStatePostApply, ignoreFields)
 }
+
+func Test_Apply_Features_317x(t *testing.T) {
+	runWhen317Features(t)
+	setup(t)
+	ctx := context.Background()
+	client, err := getTestClient()
+	require.NoError(t, err)
+
+	initial := "testdata/sync/059-3.17-features/initial.yaml"
+	updated := "testdata/sync/059-3.17-features/updated.yaml"
+
+	// create
+	require.NoError(t, apply(ctx, initial))
+	assertFeature317State(t, client, kong.String("2"), "team", "hmac-sha256", 0)
+	// idempotent
+	require.NoError(t, apply(ctx, initial))
+	out, err := diff(initial)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+
+	// update: http_version removed
+	require.NoError(t, apply(ctx, updated))
+	assertFeature317State(t, client, nil, "tier", "hmac-sha512", 5)
+	// idempotent
+	require.NoError(t, apply(ctx, updated))
+	out, err = diff(updated)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+}
