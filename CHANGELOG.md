@@ -1,5 +1,6 @@
 # Table of Contents
 
+- [v1.71.0](#v1710)
 - [v1.70.3](#v1703)
 - [v1.70.2](#v1702)
 - [v1.70.1](#v1701)
@@ -155,6 +156,18 @@
 - [v0.3.0](#v030)
 - [v0.2.0](#v020)
 - [v0.1.0](#v010)
+
+## [v1.71.0]
+> Release date: 2026/12/18
+
+### Breaking changes
+- None.
+
+### Features
+- `deck ai sync` and `deck file ai2kong` now convert AI Gateway 2.4 configurations.
+[#2339](https://github.com/Kong/deck/pull/2339)
+- Added `--skip-header-fallback-route` flag to `deck file openapi2kong`.
+[#2345](https://github.com/Kong/deck/pull/2345)
 
 ## [v1.70.3]
 > Release date: 2026/12/14
@@ -2855,6 +2868,7 @@ No breaking changes have been introduced in this release.
 ### Summary
 
 Debut release of decK
+[v1.71.0]: https://github.com/Kong/deck/compare/v1.70.3...v1.71.0
 [v1.70.3]: https://github.com/Kong/deck/compare/v1.70.2...v1.70.3
 [v1.70.2]: https://github.com/Kong/deck/compare/v1.70.1...v1.70.2
 [v1.70.1]: https://github.com/Kong/deck/compare/v1.70.0...v1.70.1
