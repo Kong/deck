@@ -42,5 +42,5 @@ services:
     name: typesafe-decisions
     paths:
     - ~/ai/v1/systemone
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local

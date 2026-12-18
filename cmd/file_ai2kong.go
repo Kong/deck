@@ -11,9 +11,10 @@ import (
 )
 
 var (
-	convertSourceFile   string
-	convertOutputFile   string
-	convertOutputFormat string
+	convertSourceFile        string
+	convertOutputFile        string
+	convertOutputFormat      string
+	ai2KongMinRuntimeVersion string
 )
 
 const managedByAIDeckTag = "managed_by:deck-ai"
@@ -36,6 +37,10 @@ func newAi2KongCmd() *cobra.Command {
 		"Output Kong decK file (optional, defaults to stdout)")
 	cmd.Flags().StringVar(&convertOutputFormat, "format",
 		string(filebasics.OutputFormatYaml), "output format: yaml or json")
+	cmd.Flags().StringVar(&ai2KongMinRuntimeVersion, "min-runtime-version", "",
+		"The AI Gateway version to convert the source for, in MAJOR.MINOR form (e.g. 2.2).\n"+
+			"Conversion omits (and warns about) features newer than that version.\n"+
+			"Defaults to the newest AI Gateway version this deck supports.")
 
 	return cmd
 }
@@ -58,7 +63,12 @@ func execute(cmd *cobra.Command, _ []string) error {
 		return fmt.Errorf("failed to read source file: %w", err)
 	}
 
-	converted, warnings, err := convertAIGatewaySource(sourceContent)
+	minRuntimeVersion := aiGatewayMinRuntimeVersion
+	if ai2KongMinRuntimeVersion != "" {
+		minRuntimeVersion = ai2KongMinRuntimeVersion
+	}
+
+	converted, warnings, err := convertAIGatewaySource(sourceContent, minRuntimeVersion)
 	printAIWarnings(os.Stderr, warnings)
 	if err != nil {
 		return fmt.Errorf("conversion failed: %w", err)

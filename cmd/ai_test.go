@@ -268,9 +268,9 @@ func TestAiConvertJSONInputParity(t *testing.T) {
 	jsonSource, err := yaml.YAMLToJSON([]byte(aiGatewaySourceYAML))
 	require.NoError(t, err)
 
-	fromYAML, _, err := convertAIGatewaySource([]byte(aiGatewaySourceYAML))
+	fromYAML, _, err := convertAIGatewaySource([]byte(aiGatewaySourceYAML), aiGatewayMinRuntimeVersion)
 	require.NoError(t, err)
-	fromJSON, _, err := convertAIGatewaySource(jsonSource)
+	fromJSON, _, err := convertAIGatewaySource(jsonSource, aiGatewayMinRuntimeVersion)
 	require.NoError(t, err)
 
 	require.True(t, bytes.Equal(fromYAML, fromJSON),
@@ -303,7 +303,7 @@ func TestFormatAIIssue(t *testing.T) {
 func TestConvertAIGatewaySourceIssues(t *testing.T) {
 	t.Run("error issue fails the conversion", func(t *testing.T) {
 		src := "models:\n  - name: m1\n    access:\n      acls:\n        allow: [a]\n        deny: [b]\n"
-		out, warnings, err := convertAIGatewaySource([]byte(src))
+		out, warnings, err := convertAIGatewaySource([]byte(src), aiGatewayMinRuntimeVersion)
 		require.Error(t, err)
 		require.Nil(t, out)
 		require.Empty(t, warnings)
@@ -313,7 +313,7 @@ func TestConvertAIGatewaySourceIssues(t *testing.T) {
 		src := "models:\n" +
 			"  - name: m1\n    access:\n      acls:\n        allow: [a]\n        deny: [b]\n" +
 			"  - name: m2\n    access:\n      acls:\n        allow: [a]\n        deny: [b]\n"
-		out, _, err := convertAIGatewaySource([]byte(src))
+		out, _, err := convertAIGatewaySource([]byte(src), aiGatewayMinRuntimeVersion)
 		require.Error(t, err)
 		require.Nil(t, out)
 		lines := strings.Split(err.Error(), "\n")
@@ -329,7 +329,7 @@ func TestConvertAIGatewaySourceIssues(t *testing.T) {
 			"        config:\n" +
 			"          type: openai\n"
 		src := strings.Replace(aiGatewaySourceYAML, "    targets:\n", orphanTarget, 1)
-		out, warnings, err := convertAIGatewaySource([]byte(src))
+		out, warnings, err := convertAIGatewaySource([]byte(src), aiGatewayMinRuntimeVersion)
 		require.NoError(t, err)
 		require.NotEmpty(t, out)
 		require.Len(t, warnings, 1)
@@ -338,7 +338,7 @@ func TestConvertAIGatewaySourceIssues(t *testing.T) {
 
 	t.Run("warnings that explain an error are returned with it", func(t *testing.T) {
 		src := strings.Replace(aiGatewaySourceYAML, "provider: openai-main", "provider: no-such-provider", 1)
-		out, warnings, err := convertAIGatewaySource([]byte(src))
+		out, warnings, err := convertAIGatewaySource([]byte(src), aiGatewayMinRuntimeVersion)
 		require.Error(t, err)
 		require.Nil(t, out)
 		require.Len(t, warnings, 1)
@@ -349,10 +349,37 @@ func TestConvertAIGatewaySourceIssues(t *testing.T) {
 // TestConvertAIGatewaySourceInvalidInput verifies that a source the converter
 // cannot parse is returned as an error, with no output and no warnings.
 func TestConvertAIGatewaySourceInvalidInput(t *testing.T) {
-	out, warnings, err := convertAIGatewaySource([]byte("models: ["))
+	out, warnings, err := convertAIGatewaySource([]byte("models: ["), aiGatewayMinRuntimeVersion)
 	require.Error(t, err)
 	require.Nil(t, out)
 	require.Nil(t, warnings)
+}
+
+// TestAiSyncVersionToMinor verifies the reduction of a full gateway version
+// to the MAJOR.MINOR form the converter's MinRuntimeVersion expects.
+func TestAiSyncVersionToMinor(t *testing.T) {
+	tests := []struct {
+		version  string
+		expected string
+		wantErr  bool
+	}{
+		{version: "2.4.0", expected: "2.4"},
+		{version: "2.4.1.0", expected: "2.4"},
+		{version: "3.1.0", expected: "3.1"},
+		{version: "2.4.0.0-rc.2", expected: "2.4"},
+		{version: "2.4", expected: "2.4"},
+		{version: "2", expected: "", wantErr: true},
+		{version: "", expected: "", wantErr: true},
+	}
+	for _, tc := range tests {
+		got, err := aiSyncVersionToMinor(tc.version)
+		if tc.wantErr {
+			require.Error(t, err, "version %q must be rejected", tc.version)
+			continue
+		}
+		require.NoError(t, err, "version %q", tc.version)
+		require.Equal(t, tc.expected, got, "version %q", tc.version)
+	}
 }
 
 // TestAi2KongOutputFormats drives the ai2kong command end-to-end with JSON input

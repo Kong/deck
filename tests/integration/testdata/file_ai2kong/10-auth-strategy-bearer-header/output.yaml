@@ -6,7 +6,7 @@ ai_models:
 - name: okta-gpt-5-4
 plugins:
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 50000000
     sources:
     - body_path: model
       source: body
@@ -17,6 +17,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: openai
+    max_request_body_size: 50000000
     targets:
     - auth:
         header_name: Authorization
@@ -33,6 +34,8 @@ plugins:
   model: okta-gpt-5-4
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     bearer_token_header_name: x-my-token
     cache_tokens_salt: LNzaN7n85dxFWfqmZKCaFcTehSDNfozB
@@ -48,5 +51,5 @@ services:
     name: openai-chat
     paths:
     - /ai/chat/completions
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local

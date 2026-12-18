@@ -10,6 +10,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: openai
+    max_request_body_size: 50000000
     model_name_header: false
     targets:
     - auth:
@@ -36,5 +37,5 @@ services:
     name: openai-skills
     paths:
     - /ai/skills
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local

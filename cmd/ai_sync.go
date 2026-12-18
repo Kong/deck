@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 
 	"dario.cat/mergo"
 	"github.com/kong/go-database-reconciler/pkg/cprint"
@@ -20,6 +21,7 @@ var (
 	aiSyncParallelism                    int
 	aiSyncJSONOutput                     bool
 	aiSyncIncludeCustomPolicyDefinitions bool
+	aiSyncMinRuntimeVersion              string
 )
 
 func executeAiSync(cmd *cobra.Command, _ []string) error {
@@ -29,7 +31,12 @@ func executeAiSync(cmd *cobra.Command, _ []string) error {
 		initJSONOutput()
 	}
 
-	targetContent, err := buildAiSyncTargetContent(aiSyncSourceFiles)
+	minRuntimeVersion := aiGatewayMinRuntimeVersion
+	if aiSyncMinRuntimeVersion != "" {
+		minRuntimeVersion = aiSyncMinRuntimeVersion
+	}
+
+	targetContent, err := buildAiSyncTargetContent(aiSyncSourceFiles, minRuntimeVersion)
 	if err != nil {
 		return err
 	}
@@ -49,15 +56,18 @@ func executeAiSync(cmd *cobra.Command, _ []string) error {
 	// already use, so the shared sync path doesn't need to know it exists.
 	dumpConfig.IncludePluginDefinitions = aiSyncIncludeCustomPolicyDefinitions
 
+	// The conversion target is passed through so syncContent can warn when
+	// the gateway is older than it, reusing the Kong version fetch the sync
+	// performs anyway.
 	return syncContent(ctx, targetContent, false, aiSyncParallelism, 0,
-		aiSyncWorkspace, aiSyncJSONOutput, ApplyTypeFull)
+		aiSyncWorkspace, aiSyncJSONOutput, ApplyTypeFull, minRuntimeVersion)
 }
 
 // buildAiSyncTargetContent reads every AI Gateway source referenced by
 // filenames (files, directories, or "-" for stdin), converts each to a decK
 // configuration, and merges the results into a single target content. This
 // mirrors how `gateway sync` reads and merges multiple state files.
-func buildAiSyncTargetContent(filenames []string) (*file.Content, error) {
+func buildAiSyncTargetContent(filenames []string, minRuntimeVersion string) (*file.Content, error) {
 	sources, err := readAiSyncSources(filenames)
 	if err != nil {
 		return nil, err
@@ -65,7 +75,7 @@ func buildAiSyncTargetContent(filenames []string) (*file.Content, error) {
 
 	var merged file.Content
 	for _, src := range sources {
-		convertedYAML, warnings, err := convertAIGatewaySource(src.content)
+		convertedYAML, warnings, err := convertAIGatewaySource(src.content, minRuntimeVersion)
 		reportAiConversionWarnings(warnings, aiSyncJSONOutput)
 		if err != nil {
 			return nil, fmt.Errorf("converting %s: %w", src.name, err)
@@ -184,8 +194,23 @@ This is the direct equivalent of running 'deck file ai2kong' followed by
 	aiSyncCmd.Flags().BoolVar(&aiSyncIncludeCustomPolicyDefinitions, flagIncludeCustomPolicyDefinitions,
 		false, "allow deck to sync AI Gateway policy definitions.\n"+
 			"Policy definitions work with AI Gateway versions >= 2.2")
+	aiSyncCmd.Flags().StringVar(&aiSyncMinRuntimeVersion, "min-runtime-version", "",
+		"The AI Gateway version to convert the sources for, in MAJOR.MINOR form (e.g. 2.2).\n"+
+			"Conversion omits (and warns about) features newer than that version.\n"+
+			"Defaults to the newest AI Gateway version this deck supports, like file ai2kong.")
 
 	return aiSyncCmd
+}
+
+// aiSyncVersionToMinor reduces a full gateway version (e.g. "2.4.1.0") to its
+// MAJOR.MINOR prefix (e.g. "2.4"), the form the converter's MinRuntimeVersion
+// and the Konnect AI Gateway API's min_runtime_version expect.
+func aiSyncVersionToMinor(version string) (string, error) {
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 {
+		return "", fmt.Errorf("kong version %q lacks a minor component", version)
+	}
+	return parts[0] + "." + parts[1], nil
 }
 
 // reportAiConversionWarnings surfaces warnings produced while converting an

@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -16,12 +17,12 @@ import (
 
 // test scope:
 //
-//   - AI Gateway >=2.0.0
+//   - AI Gateway >=2.2.0
 //
 // ai_model is only available on AI Gateway instances, so this test is skipped
 // on regular Kong / Kong Enterprise and on Konnect.
 func Test_Sync_AIModels(t *testing.T) {
-	runWhenAIGateway(t, ">=2.0.0")
+	runWhenAIGateway(t, ">=2.2.0")
 	setup(t)
 
 	client, err := getTestClient()
@@ -88,9 +89,14 @@ type aiSyncTestCase struct {
 // (input.yaml) alongside its converted Kong configuration (output.yaml). Since
 // `ai sync` is the equivalent of `deck file ai2kong` followed by
 // `deck gateway sync`, syncing input.yaml via `ai sync` must reach exactly the
-// same AI-managed Kong state as syncing output.yaml directly. We capture that
-// direct sync as the expected state, assert that `ai sync` converges to it, and
-// then assert that re-running `ai sync` keeps the state consistent.
+// same AI-managed Kong state as syncing output.yaml directly. Both commands
+// convert for the same version by default, so the cases run `ai sync` with its
+// defaults.
+//
+// The fixtures whose models would convert to version-specific entities set
+// config.model.listed false, keeping their conversions identical on every
+// supported gateway. Version-specific conversion is covered by
+// Test_AISync_MinRuntimeVersion.
 //
 // State is compared via `deck gateway dump` (scoped to the managed_by:deck-ai
 // tag, IDs stripped) so the comparison is independent of server-assigned IDs.
@@ -100,14 +106,11 @@ func runAISyncCases(t *testing.T, tests []aiSyncTestCase) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			// Establish the expected AI-managed state by syncing the converted
-			// (ai2kong) configuration directly.
 			reset(t)
 			require.NoError(t, sync(ctx, tc.outputFile))
 			expected, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 			require.NoError(t, err)
 
-			// `ai sync` of the AI Gateway source must reach the same state.
 			reset(t)
 			require.NoError(t, aiSync(ctx, tc.inputFile))
 			afterSync, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
@@ -124,7 +127,7 @@ func runAISyncCases(t *testing.T, tests []aiSyncTestCase) {
 }
 
 func Test_AISync(t *testing.T) {
-	runWhenAIGateway(t, ">=2.0.0")
+	runWhenAIGateway(t, ">=2.2.0")
 	setup(t)
 
 	runAISyncCases(t, []aiSyncTestCase{
@@ -163,17 +166,6 @@ func Test_AISync(t *testing.T) {
 			inputFile:  "testdata/file_ai2kong/07-ca-certificates/input.yaml",
 			outputFile: "testdata/file_ai2kong/07-ca-certificates/output.yaml",
 		},
-	})
-}
-
-// Test_AISync_AIGateway21 covers the AI Gateway 2.1 fields that have an AI
-// Gateway entity-model representation. It is split out from Test_AISync so the
-// 2.0.x image, whose plugin schemas reject those fields, skips it.
-func Test_AISync_AIGateway21(t *testing.T) {
-	runWhenAIGateway(t, ">=2.1.0")
-	setup(t)
-
-	runAISyncCases(t, []aiSyncTestCase{
 		{
 			name:       "model cost lists",
 			inputFile:  "testdata/file_ai2kong/08-model-cost-lists/input.yaml",
@@ -194,14 +186,6 @@ func Test_AISync_AIGateway21(t *testing.T) {
 			inputFile:  "testdata/file_ai2kong/11-policy-condition/input.yaml",
 			outputFile: "testdata/file_ai2kong/11-policy-condition/output.yaml",
 		},
-	})
-}
-
-func Test_AISync_AIGateway22(t *testing.T) {
-	runWhenAIGateway(t, ">=2.2.0")
-	setup(t)
-
-	runAISyncCases(t, []aiSyncTestCase{
 		{
 			name:       "skills api",
 			inputFile:  "testdata/file_ai2kong/12-skills-api/input.yaml",
@@ -240,6 +224,19 @@ func Test_AISync_AIGateway23(t *testing.T) {
 	})
 }
 
+func Test_AISync_AIGateway24(t *testing.T) {
+	runWhenAIGateway(t, ">=2.4.0")
+	setup(t)
+
+	runAISyncCases(t, []aiSyncTestCase{
+		{
+			name:       "ai gateway 2.4 features",
+			inputFile:  "testdata/file_ai2kong/18-ai-gateway-2.4/input.yaml",
+			outputFile: "testdata/file_ai2kong/18-ai-gateway-2.4/output.yaml",
+		},
+	})
+}
+
 // Test_AISync_CustomPolicy covers AI Gateway 2.2 custom_policies, which sync as
 // a Kong custom plugin definition (config.custom_plugins) plus the plugin
 // instance that references it. The definition (custom-policy.yaml) is synced
@@ -274,7 +271,7 @@ func Test_AISync_CustomPolicy(t *testing.T) {
 // Test_AISync_MultipleFiles exercises `deck ai sync` with more than one source
 // file, including a mix of formats (one YAML and one JSON).
 func Test_AISync_MultipleFiles(t *testing.T) {
-	runWhenAIGateway(t, ">=2.0.0")
+	runWhenAIGateway(t, ">=2.2.0")
 	setup(t)
 
 	ctx := context.Background()
@@ -290,14 +287,11 @@ func Test_AISync_MultipleFiles(t *testing.T) {
 		"testdata/ai_sync/01-multiple-files/output2.yaml",
 	}
 
-	// Establish the expected AI-managed state by syncing the converted
-	// (ai2kong) configurations directly.
 	reset(t)
 	require.NoError(t, sync(ctx, outputFiles[0], outputFiles[1:]...))
 	expected, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 	require.NoError(t, err)
 
-	// `ai sync` of the two AI Gateway sources must reach the same state.
 	reset(t)
 	require.NoError(t, aiSync(ctx, inputFiles...))
 	afterSync, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
@@ -309,4 +303,67 @@ func Test_AISync_MultipleFiles(t *testing.T) {
 	afterResync, err := dump("--select-tag", managedByAIDeckTag, "-o", "-")
 	require.NoError(t, err)
 	assertAIStateEqual(t, afterSync, afterResync)
+}
+
+// Test_AISync_MinRuntimeVersion verifies that `ai sync --min-runtime-version`
+// converts the sources for the given version: the ai-models-list plugin (an
+// AI Gateway 2.4 feature) must be synced with the 2.4 default, and omitted
+// with --min-runtime-version 2.2.
+func Test_AISync_MinRuntimeVersion(t *testing.T) {
+	runWhenAIGateway(t, ">=2.2.0")
+	setup(t)
+
+	ctx := context.Background()
+
+	client, err := getTestClient()
+	require.NoError(t, err)
+
+	// The gateway's version decides whether the default conversion can sync.
+	info, err := client.Root(ctx)
+	require.NoError(t, err)
+	gatewayVersion, err := kong.ParseSemanticVersion(kong.VersionFromInfo(info))
+	require.NoError(t, err)
+	inRange24, err := kong.NewRange(">=2.4.0")
+	require.NoError(t, err)
+	isAtLeast24 := inRange24(gatewayVersion)
+
+	// 19-listed-model has a listed (default) model, so its 2.4-shape
+	// conversion carries an ai-models-list plugin.
+	const inputFile = "testdata/file_ai2kong/19-listed-model/input.yaml"
+
+	// Pinning the conversion to 2.2 must keep the 2.4-only plugin out.
+	reset(t)
+	require.NoError(t, aiSyncAtVersion(ctx, "2.2", inputFile))
+
+	plugins, err := client.Plugins.ListAll(ctx)
+	require.NoError(t, err)
+
+	hasModelList := slices.ContainsFunc(plugins, func(p *kong.Plugin) bool {
+		return p.Name != nil && *p.Name == "ai-models-list"
+	})
+	require.False(t, hasModelList,
+		"--min-runtime-version 2.2 must not sync ai-models-list")
+
+	// The default conversion targets the same version as `file ai2kong`
+	// (2.4), so it carries ai-models-list -- which only a >= 2.4 gateway
+	// can serve.
+	reset(t)
+	if isAtLeast24 {
+		require.NoError(t, aiSync(ctx, inputFile))
+
+		plugins, err = client.Plugins.ListAll(ctx)
+		require.NoError(t, err)
+
+		hasModelList = slices.ContainsFunc(plugins, func(p *kong.Plugin) bool {
+			return p.Name != nil && *p.Name == "ai-models-list"
+		})
+		require.True(t, hasModelList,
+			"the default conversion (2.4) must sync ai-models-list onto a 2.4 gateway")
+	} else {
+		// On an older gateway the default conversion fails on the plugin the
+		// gateway cannot serve; the run above proves the pin works, so there
+		// is nothing more to assert here.
+		t.Logf("gateway %s < 2.4: default conversion cannot serve ai-models-list; "+
+			"the failure is what the --min-runtime-version warning points at", gatewayVersion)
+	}
 }

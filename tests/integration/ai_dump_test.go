@@ -18,13 +18,13 @@ import (
 
 // test scope:
 //
-//   - AI Gateway >=2.0.0
+//   - AI Gateway >=2.2.0
 //
 // Test_Dump_AIModels verifies `deck gateway dump` round-trips the ai_model
 // entity: after seeding Kong with ai_models, the dumped file must contain the
 // same entities. ai_model is only available on AI Gateway instances.
 func Test_Dump_AIModels(t *testing.T) {
-	runWhenAIGateway(t, ">=2.0.0")
+	runWhenAIGateway(t, ">=2.2.0")
 	setup(t)
 
 	ctx := context.Background()
@@ -124,7 +124,7 @@ func runAIDumpCases(t *testing.T, tests []aiDumpTestCase) {
 }
 
 func Test_AIDump(t *testing.T) {
-	runWhenAIGateway(t, ">=2.0.0")
+	runWhenAIGateway(t, ">=2.2.0")
 	setup(t)
 
 	runAIDumpCases(t, []aiDumpTestCase{
@@ -158,17 +158,6 @@ func Test_AIDump(t *testing.T) {
 			inputFile:     "testdata/file_ai2kong/07-ca-certificates/input.yaml",
 			skipRoundTrip: true,
 		},
-	})
-}
-
-// Test_AIDump_AIGateway21 covers the AI Gateway 2.1 fields that have an AI
-// Gateway entity-model representation. It is split out from Test_AIDump so the
-// 2.0.x image, whose plugin schemas reject those fields, skips it.
-func Test_AIDump_AIGateway21(t *testing.T) {
-	runWhenAIGateway(t, ">=2.1.0")
-	setup(t)
-
-	runAIDumpCases(t, []aiDumpTestCase{
 		{
 			name:      "model cost lists",
 			inputFile: "testdata/file_ai2kong/08-model-cost-lists/input.yaml",
@@ -185,14 +174,6 @@ func Test_AIDump_AIGateway21(t *testing.T) {
 			name:      "policy condition",
 			inputFile: "testdata/file_ai2kong/11-policy-condition/input.yaml",
 		},
-	})
-}
-
-func Test_AIDump_AIGateway22(t *testing.T) {
-	runWhenAIGateway(t, ">=2.2.0")
-	setup(t)
-
-	runAIDumpCases(t, []aiDumpTestCase{
 		{
 			name:      "skills api",
 			inputFile: "testdata/file_ai2kong/12-skills-api/input.yaml",
@@ -220,6 +201,18 @@ func Test_AIDump_AIGateway23(t *testing.T) {
 		{
 			name:      "ai gateway 2.3 features",
 			inputFile: "testdata/file_ai2kong/17-ai-gateway-2.3/input.yaml",
+		},
+	})
+}
+
+func Test_AIDump_AIGateway24(t *testing.T) {
+	runWhenAIGateway(t, ">=2.4.0")
+	setup(t)
+
+	runAIDumpCases(t, []aiDumpTestCase{
+		{
+			name:      "ai gateway 2.4 features",
+			inputFile: "testdata/file_ai2kong/18-ai-gateway-2.4/input.yaml",
 		},
 	})
 }

@@ -28,6 +28,7 @@ models:
       balancer:
         algorithm: round-robin
         slots: 10000
+      listed: false
   - type: model
     display_name: gpt-5.4
     name: gpt-5.4
@@ -57,6 +58,7 @@ models:
       balancer:
         algorithm: round-robin
         slots: 10000
+      listed: false
 model_providers:
   - type: openai
     display_name: OpenAI Main

@@ -1,0 +1,22 @@
+# A single listed model (listed defaults to true): its 2.4-shape conversion
+# carries an ai-models-list plugin, its 2.2 conversion does not.
+models:
+  - type: model
+    display_name: Listed GPT
+    name: listed-gpt
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config:
+      route: {paths: [/listed]}
+    targets:
+      - name: gpt-4o
+        provider: openai-main
+        config: {type: openai}
+model_providers:
+  - type: openai
+    display_name: OpenAI Main
+    name: openai-main
+    config:
+      auth:
+        type: basic
+        headers: [{name: Authorization, value: "{vault://env/openai-key}"}]

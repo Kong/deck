@@ -16,6 +16,7 @@ models:
     config:
       route:
         paths: [/ai]
+      listed: false
 model_providers:
   - type: openai
     display_name: OpenAI Main

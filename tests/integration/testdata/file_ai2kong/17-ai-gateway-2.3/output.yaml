@@ -10,7 +10,7 @@ ai_models:
 - name: gemini-agentic
 plugins:
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 50000000
     sources:
     - body_path: model
       source: body
@@ -27,6 +27,7 @@ plugins:
       - http_413
     genai_category: text/generation
     llm_format: openai
+    max_request_body_size: 50000000
     targets:
     - auth:
         header_name: Authorization
@@ -55,6 +56,8 @@ plugins:
   model: balanced-gpt
   name: ai-proxy-advanced
   route: openai-chat
+  tags:
+  - ai-gateway-model-unlisted
 - config:
     max_request_body_size: 8388608
     sources:
@@ -97,8 +100,10 @@ plugins:
   model: baseten-chat
   name: ai-proxy-advanced
   route: openai-chat-2
+  tags:
+  - ai-gateway-model-unlisted
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - body_path: model
       source: body
@@ -109,6 +114,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: openai
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -133,7 +139,7 @@ plugins:
   name: ai-proxy-advanced
   route: openai-chat-3
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - body_path: model
       source: body
@@ -144,6 +150,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: openai
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -168,7 +175,34 @@ plugins:
   name: ai-proxy-advanced
   route: openai-responses
 - config:
-    max_request_body_size: 8388608
+    balancer:
+      algorithm: round-robin
+    genai_category: text/generation
+    llm_format: openai
+    max_request_body_size: 20000000
+    targets:
+    - auth:
+        aws_access_key_id: '{vault://ai/aws-access-key-id}'
+        aws_secret_access_key: '{vault://ai/aws-secret-access-key}'
+      description: anthropic.claude-sonnet-4-5
+      logging:
+        log_payloads: false
+        log_statistics: true
+      model:
+        name: anthropic.claude-sonnet-4-5
+        options:
+          anthropic_version: bedrock-2023-05-31
+          bedrock:
+            aws_region: us-east-1
+            endpoint_type: mantle
+            mantle_openai_path_prefix: /openai/v1
+            vpc_endpoint: vpce-0abc123-xyz.bedrock-mantle.us-east-1.vpce.amazonaws.com
+        provider: bedrock
+      route_type: llm/v1/responses
+  name: ai-proxy-advanced
+  route: openai-responses-lifecycle
+- config:
+    max_request_body_size: 20000000
     sources:
     - body_path: model
       source: body
@@ -179,6 +213,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: anthropic
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -202,8 +237,10 @@ plugins:
   model: claude-mantle
   name: ai-proxy-advanced
   route: anthropic-messages
+  tags:
+  - ai-gateway-model-unlisted
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - path_pattern: model/([^/]+)/
       source: path
@@ -214,6 +251,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: bedrock
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -237,7 +275,7 @@ plugins:
   name: ai-proxy-advanced
   route: bedrock-converse
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - path_pattern: model/([^/]+)/
       source: path
@@ -248,6 +286,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: bedrock
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -271,7 +310,7 @@ plugins:
   name: ai-proxy-advanced
   route: bedrock-invoke
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - body_path: model
       source: body
@@ -282,6 +321,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: bedrock
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -305,7 +345,7 @@ plugins:
   name: ai-proxy-advanced
   route: bedrock-chat
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 20000000
     sources:
     - body_path: model
       source: body
@@ -316,6 +356,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: bedrock
+    max_request_body_size: 20000000
     targets:
     - auth:
         aws_access_key_id: '{vault://ai/aws-access-key-id}'
@@ -339,7 +380,7 @@ plugins:
   name: ai-proxy-advanced
   route: bedrock-messages
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 100000000
     sources:
     - body_path: model
       source: body
@@ -350,6 +391,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: gemini
+    max_request_body_size: 100000000
     targets:
     - auth:
         header_name: Authorization
@@ -368,7 +410,7 @@ plugins:
   name: ai-proxy-advanced
   route: gemini-responses
 - config:
-    max_request_body_size: 8388608
+    max_request_body_size: 100000000
     sources:
     - body_path: model
       source: body
@@ -379,6 +421,7 @@ plugins:
       algorithm: round-robin
     genai_category: text/generation
     llm_format: gemini
+    max_request_body_size: 100000000
     targets:
     - auth:
         header_name: Authorization
@@ -405,37 +448,52 @@ services:
     name: openai-chat
     paths:
     - /ai/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-2
     paths:
     - /baseten/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-chat-3
     paths:
+    - /mantle/chat/completions
     - /mantle/v1/chat/completions
     - /mantle/openai/v1/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: openai-responses
     paths:
+    - /mantle/responses
     - /mantle/v1/responses
     - /mantle/openai/v1/responses
-    strip_path: false
+    strip_path: true
+  - methods:
+    - GET
+    - POST
+    - DELETE
+    - OPTIONS
+    name: openai-responses-lifecycle
+    paths:
+    - ~/mantle/responses/.+
+    - ~/mantle/v1/responses/.+
+    - ~/mantle/openai/v1/responses/.+
+    strip_path: true
+    tags:
+    - aigw:responses-lifecycle
   - methods:
     - POST
     - OPTIONS
     name: anthropic-messages
     paths:
     - /mantle/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -443,7 +501,7 @@ services:
     name: bedrock-converse
     paths:
     - ~/runtime/model/(?<model_name>[^/]+)/converse(?:-stream)?
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -451,21 +509,21 @@ services:
     name: bedrock-invoke
     paths:
     - ~/runtime/model/(?<model_name>[^/]+)/invoke(?:-with-response-stream)?
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: bedrock-chat
     paths:
     - /runtime/openai/v1/chat/completions
-    strip_path: false
+    strip_path: true
   - methods:
     - POST
     - OPTIONS
     name: bedrock-messages
     paths:
     - /runtime/anthropic/v1/messages
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -473,7 +531,7 @@ services:
     name: gemini-responses
     paths:
     - /gemini/v1/interactions
-    strip_path: false
+    strip_path: true
   - methods:
     - GET
     - POST
@@ -481,7 +539,7 @@ services:
     name: gemini-beta-responses
     paths:
     - /gemini/v1beta/interactions
-    strip_path: false
+    strip_path: true
   url: http://ai-gateway.upstream.local
 - name: limited-vendor-mcp
   routes:
@@ -548,8 +606,6 @@ services:
         default_acl:
         - allow_when:
           - has(principal.metadata.tier) && principal.metadata.tier == 'gold'
-          deny_when:
-          - has(principal.metadata.status) && principal.metadata.status == 'suspended'
         include_consumer_groups: true
         logging:
           log_audits: false
@@ -569,4 +625,10 @@ services:
           name: book_flight
           path: /bookings
       name: ai-mcp-proxy
+    - config:
+        always_use_authenticated_groups: true
+        deny_when:
+        - has(principal.metadata.status) && principal.metadata.status == 'suspended'
+        include_consumer_groups: true
+      name: acl
   url: https://flights.internal.kongair.com
