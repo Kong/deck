@@ -17,8 +17,8 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/gosimple/slug v1.15.0
 	github.com/kong/go-apiops v0.5.0
-	github.com/kong/go-database-reconciler v1.43.4
-	github.com/kong/go-kong v0.80.2
+	github.com/kong/go-database-reconciler v1.44.0
+	github.com/kong/go-kong v0.81.0
 	github.com/kong/kubernetes-configuration v1.5.3
 	github.com/kong/kubernetes-testing-framework v0.53.0
 	github.com/mitchellh/go-homedir v1.1.0
@@ -39,7 +39,7 @@ require (
 
 require (
 	charm.land/bubbles/v2 v2.2.2 // indirect
-	charm.land/bubbletea/v2 v2.1.2 // indirect
+	charm.land/bubbletea/v2 v2.1.3 // indirect
 	charm.land/lipgloss/v2 v2.1.1 // indirect
 	github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c // indirect
 	github.com/Kong/go-diff v1.2.2 // indirect

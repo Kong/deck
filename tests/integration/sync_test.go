@@ -14201,3 +14201,115 @@ func testSyncPluginExpressionsKonnectImpl(t *testing.T) {
 			"rate-limiting config %q", field)
 	}
 }
+
+func Test_Sync_Features_317x_Service_HTTP_Version_Plugins(t *testing.T) {
+	runWhenEnterpriseOrKonnect(t, ">=3.17.0")
+	setup(t)
+	ctx := context.Background()
+	client, err := getTestClient()
+	require.NoError(t, err)
+	isKonnect := os.Getenv("DECK_KONNECT_TOKEN") != ""
+
+	initial := "testdata/sync/059-3.17-features/initial.yaml"
+	updated := "testdata/sync/059-3.17-features/updated.yaml"
+
+	// the gateway fills these fields with defaults
+	ignoreFields := []cmp.Option{
+		cmpopts.IgnoreFields(kong.Plugin{}, "Config", "Protocols"),
+		cmpopts.IgnoreFields(kong.Service{},
+			"ConnectTimeout", "Enabled", "ReadTimeout", "Retries", "WriteTimeout"),
+	}
+	expectedPlugins := []*kong.Plugin{
+		{
+			ID:      kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f01"),
+			Name:    kong.String("analytics-dimensions"),
+			Enabled: kong.Bool(true),
+		},
+		{
+			ID:      kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f02"),
+			Name:    kong.String("hmac-signature-validator"),
+			Enabled: kong.Bool(true),
+		},
+		{
+			ID:      kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f03"),
+			Name:    kong.String("kong-circuit-breaker"),
+			Enabled: kong.Bool(true),
+		},
+	}
+
+	// create
+	require.NoError(t, sync(ctx, initial))
+	testKongState(t, client, isKonnect, false, utils.KongRawState{
+		Services: []*kong.Service{
+			{
+				ID:          kong.String("9a1f7c52-3b0e-4d57-8f0a-2b6f3c1d7e01"),
+				Name:        kong.String("svc-http-version"),
+				Protocol:    kong.String("http"),
+				Host:        kong.String("mockbin.org"),
+				Port:        kong.Int(80),
+				HTTPVersion: kong.String("2"),
+			},
+		},
+		Plugins: expectedPlugins,
+	}, ignoreFields)
+
+	// the 3.17 plugin configs land in the gateway
+	analytics, err := client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f01"))
+	require.NoError(t, err)
+	dims, ok := analytics.Config["dimensions"].([]any)
+	require.True(t, ok)
+	require.Len(t, dims, 1)
+	assert.Equal(t, "team", dims[0].(map[string]any)["name"])
+	hmac, err := client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f02"))
+	require.NoError(t, err)
+	assert.Equal(t, "hmac-sha256", hmac.Config["algorithm"])
+	cb, err := client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f03"))
+	require.NoError(t, err)
+	policy, ok := cb.Config["policy_circuit"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, true, policy["enabled"])
+
+	// idempotent
+	require.NoError(t, sync(ctx, initial))
+	out, err := diff(initial)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+
+	// update: http_version removed, plugins reconfigured
+	require.NoError(t, sync(ctx, updated))
+	testKongState(t, client, isKonnect, false, utils.KongRawState{
+		Services: []*kong.Service{
+			{
+				ID:       kong.String("9a1f7c52-3b0e-4d57-8f0a-2b6f3c1d7e01"),
+				Name:     kong.String("svc-http-version"),
+				Protocol: kong.String("http"),
+				Host:     kong.String("mockbin.org"),
+				Port:     kong.Int(80),
+				Path:     kong.String("/updated"),
+			},
+		},
+		Plugins: expectedPlugins,
+	}, ignoreFields)
+
+	analytics, err = client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f01"))
+	require.NoError(t, err)
+	dims, ok = analytics.Config["dimensions"].([]any)
+	require.True(t, ok)
+	require.Len(t, dims, 1)
+	assert.Equal(t, "tier", dims[0].(map[string]any)["name"])
+	hmac, err = client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f02"))
+	require.NoError(t, err)
+	assert.Equal(t, "hmac-sha512", hmac.Config["algorithm"])
+	cb, err = client.Plugins.Get(ctx, kong.String("4c2b8e10-7d3a-4f6b-9e21-5a8d0c3b1f03"))
+	require.NoError(t, err)
+	policy, ok = cb.Config["policy_circuit"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, true, policy["enabled"])
+	assert.EqualValues(t, 5, policy["max_failures"])
+
+	// idempotent
+	require.NoError(t, sync(ctx, updated))
+	out, err = diff(updated)
+	require.NoError(t, err)
+	assert.Equal(t, emptyOutput, out)
+}
