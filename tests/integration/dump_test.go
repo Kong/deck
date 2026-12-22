@@ -1846,7 +1846,7 @@ func Test_Dump_Plugin_Expressions_Konnect(t *testing.T) {
 }
 
 func Test_Dump_Features_317x(t *testing.T) {
-	runWhen317Features(t)
+	runWhenEnterpriseOrKonnect(t, ">=3.17.0")
 	setup(t)
 	ctx := context.Background()
 
