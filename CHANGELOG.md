@@ -165,7 +165,7 @@
 - None.
 
 ### Features
-- Added support for Kong Gateway 3.17.
+- Added support for Kong Gateway 3.17, including field `http_version` in services.
 [#2346](https://github.com/Kong/deck/pull/2346)
 
 ## [v1.71.0]
