@@ -1,0 +1,7 @@
+services:
+  - name: My_Service
+    port: 80
+    routes:
+      - name: r1
+        paths:
+          - /r1

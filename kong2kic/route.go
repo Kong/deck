@@ -99,7 +99,7 @@ func createIngressPaths(
 		}
 		backend := k8snetv1.IngressBackend{
 			Service: &k8snetv1.IngressServiceBackend{
-				Name: serviceName,
+				Name: calculateSlug(serviceName),
 			},
 		}
 		if servicePort != nil {
@@ -348,7 +348,7 @@ func addBackendRefs(httpRoute *k8sgwapiv1.HTTPRoute, service file.FService, rout
 	// make this HTTPRoute point to the service
 	backendRef := k8sgwapiv1.BackendRef{
 		BackendObjectReference: k8sgwapiv1.BackendObjectReference{
-			Name: k8sgwapiv1.ObjectName(*service.Name),
+			Name: k8sgwapiv1.ObjectName(calculateSlug(*service.Name)),
 		},
 	}
 	if service.Port != nil {
