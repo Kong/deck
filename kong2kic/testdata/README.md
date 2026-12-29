@@ -49,7 +49,7 @@ appends it to httpRoute.Spec.Rules. If route.Paths is nil, it creates an HTTPRou
 
 # Consumer
 - A Consumer maps to a KongConsumer object.
-- Its credentials are mapped to Secrets in K8s.
+- Its credentials are mapped to Secrets in K8s. If a consumer has several credentials of the same type, the second and later Secrets get a `.2`, `.3`, ... suffix.
 
 # Consumer Group
 - A Consumer Group is mapped to a KongConsumerGroup.

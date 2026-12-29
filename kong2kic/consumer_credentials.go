@@ -9,9 +9,16 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// Helper function to create credential secrets
-func createCredentialSecret(consumerUsername, credentialType string, dataFields map[string]*string) k8scorev1.Secret {
-	secretName := credentialType + "-" + consumerUsername
+// Helper function to create credential secrets.
+// index is the position of the credential among the consumer's credentials of the same type.
+func createCredentialSecret(
+	consumerUsername, credentialType string, index int, dataFields map[string]*string,
+) k8scorev1.Secret {
+	secretName := calculateSlug(credentialType + "-" + consumerUsername)
+	if index > 0 {
+		// a slug never contains a dot, so this can't clash with another consumer's Secret
+		secretName += "." + strconv.Itoa(index+1)
+	}
 	stringData := make(map[string]string)
 	labels := map[string]string{}
 	if targetKICVersionAPI == KICV3GATEWAY || targetKICVersionAPI == KICV3INGRESS {
@@ -33,7 +40,7 @@ func createCredentialSecret(consumerUsername, credentialType string, dataFields 
 			Kind:       SecretKind,
 		},
 		ObjectMeta: metav1.ObjectMeta{
-			Name:        calculateSlug(secretName),
+			Name:        secretName,
 			Annotations: map[string]string{IngressClass: ClassName},
 			Labels:      labels,
 		},
@@ -44,37 +51,37 @@ func createCredentialSecret(consumerUsername, credentialType string, dataFields 
 
 // Functions to populate different credential types
 func populateKICKeyAuthSecrets(consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent) {
-	for _, keyAuth := range consumer.KeyAuths {
+	for i, keyAuth := range consumer.KeyAuths {
 		dataFields := map[string]*string{
 			"key": keyAuth.Key,
 		}
-		secret := createCredentialSecret(*consumer.Username, "key-auth", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "key-auth", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
 }
 
 func populateKICHMACSecrets(consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent) {
-	for _, hmacAuth := range consumer.HMACAuths {
+	for i, hmacAuth := range consumer.HMACAuths {
 		dataFields := map[string]*string{
 			"username": hmacAuth.Username,
 			"secret":   hmacAuth.Secret,
 		}
-		secret := createCredentialSecret(*consumer.Username, "hmac-auth", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "hmac-auth", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
 }
 
 func populateKICJWTAuthSecrets(consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent) {
-	for _, jwtAuth := range consumer.JWTAuths {
+	for i, jwtAuth := range consumer.JWTAuths {
 		dataFields := map[string]*string{
 			"key":            jwtAuth.Key,
 			"algorithm":      jwtAuth.Algorithm,
 			"rsa_public_key": jwtAuth.RSAPublicKey,
 			"secret":         jwtAuth.Secret,
 		}
-		secret := createCredentialSecret(*consumer.Username, "jwt", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "jwt", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
@@ -83,12 +90,12 @@ func populateKICJWTAuthSecrets(consumer *file.FConsumer, kongConsumer *configura
 func populateKICBasicAuthSecrets(
 	consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent,
 ) {
-	for _, basicAuth := range consumer.BasicAuths {
+	for i, basicAuth := range consumer.BasicAuths {
 		dataFields := map[string]*string{
 			"username": basicAuth.Username,
 			"password": basicAuth.Password,
 		}
-		secret := createCredentialSecret(*consumer.Username, "basic-auth", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "basic-auth", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
@@ -97,7 +104,7 @@ func populateKICBasicAuthSecrets(
 func populateKICOAuth2CredSecrets(
 	consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent,
 ) {
-	for _, oauth2Cred := range consumer.Oauth2Creds {
+	for i, oauth2Cred := range consumer.Oauth2Creds {
 		dataFields := map[string]*string{
 			"name":          oauth2Cred.Name,
 			"client_id":     oauth2Cred.ClientID,
@@ -108,7 +115,7 @@ func populateKICOAuth2CredSecrets(
 			hashSecretStr := strconv.FormatBool(*oauth2Cred.HashSecret)
 			dataFields["hash_secret"] = &hashSecretStr
 		}
-		secret := createCredentialSecret(*consumer.Username, "oauth2", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "oauth2", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
@@ -117,11 +124,11 @@ func populateKICOAuth2CredSecrets(
 func populateKICACLGroupSecrets(
 	consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent,
 ) {
-	for _, aclGroup := range consumer.ACLGroups {
+	for i, aclGroup := range consumer.ACLGroups {
 		dataFields := map[string]*string{
 			"group": aclGroup.Group,
 		}
-		secret := createCredentialSecret(*consumer.Username, "acl", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "acl", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
@@ -130,7 +137,7 @@ func populateKICACLGroupSecrets(
 func populateKICMTLSAuthSecrets(
 	consumer *file.FConsumer, kongConsumer *configurationv1.KongConsumer, file *KICContent,
 ) {
-	for _, mtlsAuth := range consumer.MTLSAuths {
+	for i, mtlsAuth := range consumer.MTLSAuths {
 		dataFields := map[string]*string{
 			"subject_name": mtlsAuth.SubjectName,
 			"id":           mtlsAuth.ID,
@@ -138,7 +145,7 @@ func populateKICMTLSAuthSecrets(
 		if mtlsAuth.CACertificate != nil && mtlsAuth.CACertificate.Cert != nil {
 			dataFields["ca_certificate"] = mtlsAuth.CACertificate.Cert
 		}
-		secret := createCredentialSecret(*consumer.Username, "mtls-auth", dataFields)
+		secret := createCredentialSecret(*consumer.Username, "mtls-auth", i, dataFields)
 		kongConsumer.Credentials = append(kongConsumer.Credentials, secret.Name)
 		file.Secrets = append(file.Secrets, secret)
 	}
