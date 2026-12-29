@@ -1,0 +1,20 @@
+services:
+  - name: no-paths-service
+    port: 80
+    routes:
+      - name: by-host
+        hosts:
+          - no-paths.example.com
+        plugins:
+          - name: key-auth
+            config:
+              key_names:
+                - apikey
+      - name: by-header
+        headers:
+          x-tenant:
+            - acme
+      - name: by-method
+        paths: []
+        methods:
+          - PATCH

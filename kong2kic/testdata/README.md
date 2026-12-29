@@ -22,6 +22,7 @@
 - If the service has a port, it is included in the IngressRule. 
 - If the route does have hosts, it creates an IngressRule for each host and for each path in the route. Again, if the service has a port, 
 it is included in the IngressRule.
+- If the route has no paths but has hosts, headers or methods, the path `/` is used.
 
 ## Gateway API
 - The generated k8s HTTPRoute is slighlty different for KIC v2 vs v3. The only difference is `apiVersion: gateway.networking.k8s.io/v1beta1` vs `apiVersion: gateway.networking.k8s.io/v1`.
@@ -30,7 +31,7 @@ it is included in the IngressRule.
 - It then checks if route.Hosts is not nil and if it's not, it appends each host to httpRoute.Spec.Hostnames. It also appends a ParentReference with the name "kong" to httpRoute.Spec.ParentRefs.
 - It then creates a BackendRef with the service name and port and assigns it to backendRef. It also creates an HTTPHeaderMatch slice and populates it with header matches if route.Headers is not nil.
 - Next, the function checks if route.Paths is not nil and if it's not, it creates an HTTPRouteRule for each path and each method in the route and 
-appends it to httpRoute.Spec.Rules. If route.Paths is nil, it creates an HTTPRouteRule for each method in the route with no path and appends it to httpRoute.Spec.Rules
+appends it to httpRoute.Spec.Rules. If route.Paths is nil, it creates an HTTPRouteRule for each method in the route with no path and appends it to httpRoute.Spec.Rules. If route.Methods is empty too but the route has hosts or headers, it creates a single HTTPRouteRule with the header matches.
 
 # Plugin
 ## Service and Route plugins

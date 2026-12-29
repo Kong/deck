@@ -91,8 +91,15 @@ func createIngressPaths(
 	servicePort *int,
 	pathType k8snetv1.PathType,
 ) []k8snetv1.HTTPIngressPath {
-	paths := make([]k8snetv1.HTTPIngressPath, 0, len(route.Paths))
-	for _, path := range route.Paths {
+	routePaths := route.Paths
+	if len(routePaths) == 0 && (len(route.Hosts) > 0 || len(route.Headers) > 0 || len(route.Methods) > 0) {
+		// an Ingress path is the only place for the backend, so a route
+		// that matches on something else needs one that matches every path
+		rootPath := "/"
+		routePaths = []*string{&rootPath}
+	}
+	paths := make([]k8snetv1.HTTPIngressPath, 0, len(routePaths))
+	for _, path := range routePaths {
 		sCopy := *path
 		if strings.HasPrefix(sCopy, "~") {
 			sCopy = "/" + sCopy
@@ -387,7 +394,7 @@ func addBackendRefs(httpRoute *k8sgwapiv1.HTTPRoute, service file.FService, rout
 		sort.Sort(HeadersByNameTypeAndValue(httpHeaderMatch))
 	}
 
-	if route.Paths != nil {
+	if len(route.Paths) > 0 {
 		// evaluate each path and method combination and add them to the HTTPRoute
 		for _, path := range route.Paths {
 			var httpPathMatch k8sgwapiv1.HTTPPathMatch
@@ -405,7 +412,7 @@ func addBackendRefs(httpRoute *k8sgwapiv1.HTTPRoute, service file.FService, rout
 				httpPathMatch.Value = path
 			}
 
-			if route.Methods == nil {
+			if len(route.Methods) == 0 {
 				// this route has specific http methods to match
 				httpRoute.Spec.Rules = append(httpRoute.Spec.Rules, k8sgwapiv1.HTTPRouteRule{
 					Matches: []k8sgwapiv1.HTTPRouteMatch{
@@ -440,7 +447,7 @@ func addBackendRefs(httpRoute *k8sgwapiv1.HTTPRoute, service file.FService, rout
 				})
 			}
 		}
-	} else {
+	} else if len(route.Methods) > 0 {
 		for _, method := range route.Methods {
 			httpMethod := k8sgwapiv1.HTTPMethod(*method)
 			httpRoute.Spec.Rules = append(httpRoute.Spec.Rules, k8sgwapiv1.HTTPRouteRule{
@@ -457,6 +464,20 @@ func addBackendRefs(httpRoute *k8sgwapiv1.HTTPRoute, service file.FService, rout
 				},
 			})
 		}
+	} else if len(route.Hosts) > 0 || len(route.Headers) > 0 {
+		// no path or method to match: a single rule carries the headers and the backend
+		httpRoute.Spec.Rules = append(httpRoute.Spec.Rules, k8sgwapiv1.HTTPRouteRule{
+			Matches: []k8sgwapiv1.HTTPRouteMatch{
+				{
+					Headers: httpHeaderMatch,
+				},
+			},
+			BackendRefs: []k8sgwapiv1.HTTPBackendRef{
+				{
+					BackendRef: backendRef,
+				},
+			},
+		})
 	}
 }
 

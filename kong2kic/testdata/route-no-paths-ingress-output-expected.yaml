@@ -1,0 +1,81 @@
+apiVersion: configuration.konghq.com/v1
+config:
+  key_names:
+  - apikey
+kind: KongPlugin
+metadata:
+  annotations:
+    kubernetes.io/ingress.class: kong
+  name: no-paths-service-by-host-key-auth
+plugin: key-auth
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    konghq.com/plugins: no-paths-service-by-host-key-auth
+  name: no-paths-service-by-host
+spec:
+  ingressClassName: kong
+  rules:
+  - host: no-paths.example.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: no-paths-service
+            port:
+              number: 80
+        path: /
+        pathType: ImplementationSpecific
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    konghq.com/headers.x-tenant: acme
+  name: no-paths-service-by-header
+spec:
+  ingressClassName: kong
+  rules:
+  - http:
+      paths:
+      - backend:
+          service:
+            name: no-paths-service
+            port:
+              number: 80
+        path: /
+        pathType: ImplementationSpecific
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    konghq.com/methods: PATCH
+  name: no-paths-service-by-method
+spec:
+  ingressClassName: kong
+  rules:
+  - http:
+      paths:
+      - backend:
+          service:
+            name: no-paths-service
+            port:
+              number: 80
+        path: /
+        pathType: ImplementationSpecific
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: no-paths-service
+spec:
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: no-paths-service
+---

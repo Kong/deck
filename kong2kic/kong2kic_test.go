@@ -102,6 +102,22 @@ func Test_convertKongGatewayToKIC(t *testing.T) {
 			wantErr:        false,
 		},
 		{
+			// Routes without paths still need a backend
+			name:           "Kong to KIC: Route without paths API GW, KIC v3",
+			inputFilename:  "route-no-paths-input.yaml",
+			outputFilename: "route-no-paths-gw-v3-output-expected.yaml",
+			builderType:    KICV3GATEWAY,
+			wantErr:        false,
+		},
+		{
+			// Routes without paths still need a backend
+			name:           "Kong to KIC: Route without paths Ingress API",
+			inputFilename:  "route-no-paths-input.yaml",
+			outputFilename: "route-no-paths-ingress-output-expected.yaml",
+			builderType:    KICV3INGRESS,
+			wantErr:        false,
+		},
+		{
 			// Upstream to KongIngress for KIC v2
 			name:           "Kong to KIC: Upstream KIC v2",
 			inputFilename:  "upstream-input.yaml",
