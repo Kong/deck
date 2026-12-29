@@ -1,0 +1,28 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-service-r1
+spec:
+  parentRefs:
+  - name: kong
+  rules:
+  - backendRefs:
+    - name: my-service
+      port: 80
+    matches:
+    - path:
+        type: PathPrefix
+        value: /r1
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+spec:
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: My_Service
+---

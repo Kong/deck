@@ -76,6 +76,22 @@ func Test_convertKongGatewayToKIC(t *testing.T) {
 			wantErr:        false,
 		},
 		{
+			// The backend must use the same name as the generated Service
+			name:           "Kong to KIC: Service name is slugified in HTTPRoute backend",
+			inputFilename:  "service-name-input.yaml",
+			outputFilename: "service-name-gw-v3-output-expected.yaml",
+			builderType:    KICV3GATEWAY,
+			wantErr:        false,
+		},
+		{
+			// The backend must use the same name as the generated Service
+			name:           "Kong to KIC: Service name is slugified in Ingress backend",
+			inputFilename:  "service-name-input.yaml",
+			outputFilename: "service-name-ingress-output-expected.yaml",
+			builderType:    KICV3INGRESS,
+			wantErr:        false,
+		},
+		{
 			// Route to HTTPRoute, Gateway API and KIC v3.
 			// In KIC v3 apiVersion: gateway.networking.k8s.io/v1
 			name:           "Kong to KIC: Route API GW, KIC v3",
