@@ -144,6 +144,22 @@ func Test_convertKongGatewayToKIC(t *testing.T) {
 			wantErr:        false,
 		},
 		{
+			// Each credential needs its own Secret name. alice-2 must not clash with alice's second key
+			name:           "Kong to KIC: Consumer with several credentials of one type, KIC v2",
+			inputFilename:  "consumer-multiple-credentials-input.yaml",
+			outputFilename: "consumer-multiple-credentials-v2-output-expected.yaml",
+			builderType:    KICV2GATEWAY,
+			wantErr:        false,
+		},
+		{
+			// Each credential needs its own Secret name. alice-2 must not clash with alice's second key
+			name:           "Kong to KIC: Consumer with several credentials of one type, KIC v3",
+			inputFilename:  "consumer-multiple-credentials-input.yaml",
+			outputFilename: "consumer-multiple-credentials-v3-output-expected.yaml",
+			builderType:    KICV3GATEWAY,
+			wantErr:        false,
+		},
+		{
 			// Consumer Group to KongConsumerGroup. Output does not depend on KIC v2 vs v3
 			name:           "Kong to KIC: ConsumerGroup",
 			inputFilename:  "consumer-group-input.yaml",
