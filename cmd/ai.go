@@ -43,18 +43,43 @@ func newAiSubCmd() *cobra.Command {
 	return aiSubCmd
 }
 
-// convertAIGatewaySource converts an AI Gateway source to decK YAML. All ERROR
-// issues are returned as a single joined error, because the converter leaves
-// the affected entities out of the output and syncing that would prune them.
-// Warnings are returned even on error, as they often explain it.
+// convertAIGatewaySource converts an AI Gateway source to decK YAML, expanding
+// DECK_ environment variable templates before conversion. All ERROR issues are
+// returned as a single joined error, because the converter leaves the affected
+// entities out of the output and syncing that would prune them. Warnings are
+// returned even on error, as they often explain it.
 //
 // minRuntimeVersion is the MAJOR.MINOR AI Gateway release the converted
 // configuration must run on; conversion omits (and warns about) features
 // newer than it.
 func convertAIGatewaySource(src []byte, minRuntimeVersion string) ([]byte, []string, error) {
-	result, err := ai2kong.Convert(src, ai2kong.Options{MinRuntimeVersion: minRuntimeVersion})
+	converted, warnings, _, err := convertAIGatewaySourceWithEnvVars(
+		src, minRuntimeVersion, file.EnvVarsExpand, true,
+	)
+	return converted, warnings, err
+}
+
+// convertAIGatewaySourceWithEnvVars converts an AI Gateway source to decK YAML
+// after rendering environment variable templates according to envVarsMode.
+// When maskDiagnostics is true, resolved sensitive DECK_ environment variable
+// values are redacted from returned errors and warnings.
+func convertAIGatewaySourceWithEnvVars(
+	src []byte,
+	minRuntimeVersion string,
+	envVarsMode file.RenderEnvVarsMode,
+	maskDiagnostics bool,
+) ([]byte, []string, []string, error) {
+	rendered, resolvedSecrets, err := renderAITemplate(src, envVarsMode)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, fmt.Errorf("parsing template: %w", err)
+	}
+
+	result, err := ai2kong.Convert(rendered, ai2kong.Options{MinRuntimeVersion: minRuntimeVersion})
+	if err != nil {
+		if maskDiagnostics {
+			err = maskAIError(err, resolvedSecrets)
+		}
+		return nil, nil, resolvedSecrets, err
 	}
 
 	var warnings []string
@@ -66,15 +91,25 @@ func convertAIGatewaySource(src []byte, minRuntimeVersion string) ([]byte, []str
 			errs = append(errs, errors.New(formatAIIssue(issue)))
 		}
 	}
+	if maskDiagnostics {
+		warnings = maskAIWarnings(warnings, resolvedSecrets)
+	}
 	if len(errs) > 0 {
-		return nil, warnings, errors.Join(errs...)
+		joinedErr := errors.Join(errs...)
+		if maskDiagnostics {
+			joinedErr = maskAIError(joinedErr, resolvedSecrets)
+		}
+		return nil, warnings, resolvedSecrets, joinedErr
 	}
 
 	converted, err := result.Output.ToYAML()
 	if err != nil {
-		return nil, warnings, err
+		if maskDiagnostics {
+			err = maskAIError(err, resolvedSecrets)
+		}
+		return nil, warnings, resolvedSecrets, err
 	}
-	return converted, warnings, nil
+	return converted, warnings, resolvedSecrets, nil
 }
 
 // formatAIIssue renders an issue's reason prefixed with the entity it came from

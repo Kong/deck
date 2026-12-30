@@ -75,17 +75,28 @@ func buildAiSyncTargetContent(filenames []string, minRuntimeVersion string) (*fi
 
 	var merged file.Content
 	for _, src := range sources {
-		convertedYAML, warnings, err := convertAIGatewaySource(src.content, minRuntimeVersion)
+		convertedYAML, warnings, resolvedSecrets, err := convertAIGatewaySourceWithEnvVars(
+			src.content, minRuntimeVersion, file.EnvVarsExpand, !noMaskValues,
+		)
 		reportAiConversionWarnings(warnings, aiSyncJSONOutput)
 		if err != nil {
 			return nil, fmt.Errorf("converting %s: %w", src.name, err)
 		}
 
+		// Templates were already expanded on the AI Gateway source prior to
+		// conversion. Keep EnvVarsSkip here so resolved values containing
+		// literal "${{" are never evaluated a second time.
 		content, err := file.GetContentFromReader(bytes.NewReader(convertedYAML), file.EnvVarsSkip)
 		if err != nil {
+			if !noMaskValues {
+				err = maskAIError(err, resolvedSecrets)
+			}
 			return nil, fmt.Errorf("parsing converted configuration from %s: %w", src.name, err)
 		}
 		if err := mergo.Merge(&merged, content, mergo.WithAppendSlice); err != nil {
+			if !noMaskValues {
+				err = maskAIError(err, resolvedSecrets)
+			}
 			return nil, fmt.Errorf("merging converted configuration from %s: %w", src.name, err)
 		}
 	}
@@ -169,7 +180,8 @@ config files, and the contents of all sources are merged. Use '-' to read from
 stdin (the default when no argument is given).
 
 This is the direct equivalent of running 'deck file ai2kong' followed by
-'deck gateway sync' on the result.`,
+'deck gateway sync' on the result. Environment variable templates
+(${{ env "DECK_..." }}) are expanded before conversion.`,
 		Args: cobra.MinimumNArgs(0),
 		PreRunE: func(_ *cobra.Command, args []string) error {
 			aiSyncSourceFiles = args
@@ -187,6 +199,8 @@ This is the direct equivalent of running 'deck file ai2kong' followed by
 			"This takes precedence over _workspace fields in state files.")
 	aiSyncCmd.Flags().IntVar(&aiSyncParallelism, "parallelism",
 		10, "Maximum number of concurrent operations.")
+	aiSyncCmd.Flags().BoolVar(&noMaskValues, "no-mask-deck-env-vars-value",
+		false, "do not mask DECK_ environment variable values at diff output.")
 	aiSyncCmd.Flags().BoolVar(&syncCmdAssumeYes, "yes",
 		false, "assume `yes` to prompts and run non-interactively.")
 	aiSyncCmd.Flags().BoolVar(&aiSyncJSONOutput, "json-output",
