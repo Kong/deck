@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/kong/go-apiops/filebasics"
+	"github.com/kong/go-database-reconciler/pkg/file"
 	"github.com/spf13/cobra"
 	"sigs.k8s.io/yaml"
 )
@@ -15,6 +16,7 @@ var (
 	convertOutputFile        string
 	convertOutputFormat      string
 	ai2KongMinRuntimeVersion string
+	ai2KongNoExpandEnvVars   bool
 )
 
 const managedByAIDeckTag = "managed_by:deck-ai"
@@ -26,7 +28,9 @@ func newAi2KongCmd() *cobra.Command {
 		Long: `This command takes an AI Gateway 2.0 entity model and converts it to a standard decK state file.` +
 			` It also adds the 'managed_by:deck-ai' tag which is used internally to all entities by default.` +
 			"\n\nThe source file may be provided in either YAML or JSON; the format is auto-detected." +
-			" The output format is controlled by the --format flag.",
+			" The output format is controlled by the --format flag." +
+			"\n\nEnvironment variable templates (${{ env \"DECK_...\" }}) are expanded before conversion" +
+			" unless --no-expand-env-vars is set.",
 		Args:    validateNoArgs,
 		PreRunE: validateAi2KongFlags,
 		RunE:    execute,
@@ -41,6 +45,8 @@ func newAi2KongCmd() *cobra.Command {
 		"The AI Gateway version to convert the source for, in MAJOR.MINOR form (e.g. 2.2).\n"+
 			"Conversion omits (and warns about) features newer than that version.\n"+
 			"Defaults to the newest AI Gateway version this deck supports.")
+	cmd.Flags().BoolVar(&ai2KongNoExpandEnvVars, "no-expand-env-vars",
+		false, `do not expand ${{ env "DECK_VAR_NAME" }} placeholders in the output.`)
 
 	return cmd
 }
@@ -68,7 +74,14 @@ func execute(cmd *cobra.Command, _ []string) error {
 		minRuntimeVersion = ai2KongMinRuntimeVersion
 	}
 
-	converted, warnings, err := convertAIGatewaySource(sourceContent, minRuntimeVersion)
+	envVarsMode := file.EnvVarsExpand
+	if ai2KongNoExpandEnvVars {
+		envVarsMode = file.EnvVarsSkip
+	}
+
+	converted, warnings, resolvedSecrets, err := convertAIGatewaySourceWithEnvVars(
+		sourceContent, minRuntimeVersion, envVarsMode, true,
+	)
 	printAIWarnings(os.Stderr, warnings)
 	if err != nil {
 		return fmt.Errorf("conversion failed: %w", err)
@@ -77,7 +90,7 @@ func execute(cmd *cobra.Command, _ []string) error {
 	// Add the default select_tags to the converted document's _info section
 	doc, err := addDefaultSelectTags(converted)
 	if err != nil {
-		return err
+		return maskAIError(err, resolvedSecrets)
 	}
 
 	// Write output in the requested format. An empty output file means stdout,
