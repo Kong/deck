@@ -188,6 +188,38 @@ func Test_getEntityNameOrID(t *testing.T) {
 			},
 			expected: "partial-name",
 		},
+		{
+			name: "get route ID when name is nil",
+			entity: &kong.Route{
+				ID: kong.String("4bfcb11f-c962-4817-83e5-9433cf20b663"),
+			},
+			expected: "4bfcb11f-c962-4817-83e5-9433cf20b663",
+		},
+		{
+			name: "get service ID when name is nil",
+			entity: &kong.Service{
+				ID: kong.String("5f1ef1ea-a2a5-4a1b-adbb-b0d3434013e5"),
+			},
+			expected: "5f1ef1ea-a2a5-4a1b-adbb-b0d3434013e5",
+		},
+		{
+			name: "get route ID when name is empty",
+			entity: &kong.Route{
+				ID:   kong.String("4bfcb11f-c962-4817-83e5-9433cf20b663"),
+				Name: kong.String(""),
+			},
+			expected: "4bfcb11f-c962-4817-83e5-9433cf20b663",
+		},
+		{
+			name:     "get empty string when neither name nor ID is set",
+			entity:   &kong.Route{},
+			expected: "",
+		},
+		{
+			name:     "get empty string for nil entity",
+			entity:   nil,
+			expected: "",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

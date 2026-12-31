@@ -114,12 +114,35 @@ func (v ErrorsWrapper) Error() string {
 }
 
 func getEntityNameOrID(entity interface{}) string {
-	value := reflect.ValueOf(entity).Elem()
-	nameOrID := value.FieldByName("Name")
-	if !nameOrID.IsValid() {
-		nameOrID = value.FieldByName("ID")
+	value := reflect.ValueOf(entity)
+	if !value.IsValid() {
+		return ""
 	}
-	return nameOrID.Elem().String()
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return ""
+		}
+		value = value.Elem()
+	}
+	if value.Kind() != reflect.Struct {
+		return ""
+	}
+	for _, fieldName := range []string{"Name", "ID"} {
+		field := value.FieldByName(fieldName)
+		if !field.IsValid() {
+			continue
+		}
+		if field.Kind() == reflect.Pointer {
+			if field.IsNil() {
+				continue
+			}
+			field = field.Elem()
+		}
+		if field.Kind() == reflect.String && field.String() != "" {
+			return field.String()
+		}
+	}
+	return ""
 }
 
 func (v *Validator) validateEntity(entityType string, entity interface{}) (bool, error) {
