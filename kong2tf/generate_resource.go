@@ -2,6 +2,7 @@ package kong2tf
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -199,7 +200,7 @@ func generateRelationship(
 	// TODO: We don't support relationship importing in the provider yet
 	// entityID := entity["id"].(string)
 
-	s := fmt.Sprintf(`resource "%s" "%s" {`, terraformResourceType(provider, entityType), name)
+	s := fmt.Sprintf(`resource "%s" "%s" {`, terraformResourceType(provider, entityType), slugify(name))
 
 	// Extract keys to iterate in a deterministic order
 	keys := make([]string, 0, len(relations))
@@ -211,7 +212,7 @@ func generateRelationship(
 
 	// Output each item in the relationship
 	for _, k := range keys {
-		s += fmt.Sprintf("\n"+`  %s_id = %s.%s.id`, k, terraformResourceType(provider, "gateway_"+k), relations[k])
+		s += fmt.Sprintf("\n"+`  %s_id = %s.%s.id`, k, terraformResourceType(provider, "gateway_"+k), slugify(relations[k]))
 	}
 	if controlPlane := controlPlaneProperty(provider); controlPlane != "" {
 		s += "\n" + controlPlane
@@ -245,7 +246,7 @@ func generateImports(
 	return fmt.Sprintf("\n"+`import {
   to = %s.%s
   id = "%s"
-}`, entityType, name, generateImportKeys(keysFromEntity, cpID))
+}`, entityType, slugify(name), generateImportKeys(keysFromEntity, cpID))
 }
 
 type importKeys struct {
@@ -332,7 +333,8 @@ func generateParents(parents map[string]string, provider ...Provider) string {
 
 	result := make([]string, 0, len(parents))
 	for k, v := range parents {
-		v = strings.ReplaceAll(v, "-", "_")
+		// Parents must be referenced by the same name their resource was declared with
+		v = slugify(strings.ReplaceAll(v, "-", "_"))
 		// if parent ends with _id, use it as-is
 		if strings.HasSuffix(k, "_id") {
 			result = append(result, fmt.Sprintf(`  %s = %s.%s.id`, k,
@@ -427,7 +429,9 @@ func output(
 				))
 
 			} else {
-				result = append(result, line(fmt.Sprintf("%s = %s", k, quote(v)), depth, eol))
+				// An attribute value, heredocs included, must start on the same line as its key
+				value := strings.TrimLeft(quote(v), "\n")
+				result = append(result, line(fmt.Sprintf("%s = %s", quoteKey(k), value), depth, eol))
 			}
 		}
 	}
@@ -453,9 +457,9 @@ func outputHash(
 	custom := customizations[key]
 
 	if custom != "" {
-		s += line(fmt.Sprintf("%s = %s({", key, custom), depth, eol)
+		s += line(fmt.Sprintf("%s = %s({", quoteKey(key), custom), depth, eol)
 	} else {
-		s += line(fmt.Sprintf("%s = {", key), depth, eol)
+		s += line(fmt.Sprintf("%s = {", quoteKey(key)), depth, eol)
 	}
 
 	s += output(entityType, input, depth+1, true, eol, customizations, oneOfFields)
@@ -479,7 +483,7 @@ func outputHashInList(entityType string, input map[string]interface{}, depth int
 
 // Handles rendering a list (array) in Go
 func outputList(entityType string, key string, input []interface{}, depth int) string {
-	s := line(fmt.Sprintf("%s = [", key), depth, "")
+	s := line(fmt.Sprintf("%s = [", quoteKey(key)), depth, "")
 	for _, v := range input {
 		switch v := v.(type) {
 		case map[string]interface{}:
@@ -510,6 +514,24 @@ func line(input string, depth int, eol string) string {
 	return strings.Repeat("  ", depth) + input + eol
 }
 
+// Escape sequences are based on
+// https://developer.hashicorp.com/terraform/language/expressions/strings#escape-sequences
+var (
+	templateEscaper = strings.NewReplacer("${", "$${", "%{", "%%{")
+	stringEscaper   = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "${", "$${", "%{", "%%{")
+)
+
+// Map keys are only valid without quotes when they are identifiers
+var identifierRegex = regexp.MustCompile(`^[\p{L}_][\p{L}\p{Nd}_-]*$`)
+
+// Quotes a map key if it can't be used as a bare identifier
+func quoteKey(key string) string {
+	if identifierRegex.MatchString(key) {
+		return key
+	}
+	return quote(key)
+}
+
 // Properly quotes a value based on its type
 func quote(input interface{}) string {
 	switch v := input.(type) {
@@ -519,9 +541,10 @@ func quote(input interface{}) string {
 		return fmt.Sprintf("%v", v)
 	case string:
 		if strings.Contains(v, "\n") {
-			return fmt.Sprintf("\n<<EOF\n%s\nEOF\n", strings.TrimRight(v, "\n"))
+			// Heredocs have no backslash escapes, only templates are interpreted
+			return fmt.Sprintf("\n<<EOF\n%s\nEOF\n", templateEscaper.Replace(strings.TrimRight(v, "\n")))
 		}
-		return fmt.Sprintf("\"%s\"", strings.ReplaceAll(v, "\"", "\\\""))
+		return fmt.Sprintf("\"%s\"", stringEscaper.Replace(v))
 	default:
 		return fmt.Sprintf("\"%v\"", v)
 	}

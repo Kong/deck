@@ -229,6 +229,59 @@ import {
 	require.Equal(t, expected, result)
 }
 
+func TestImportTargetMatchesResourceName(t *testing.T) {
+	cpID := "abc-123"
+	id := "some_id"
+
+	result := generateResource("gateway_service", "my.service", map[string]any{
+		"id":   id,
+		"name": "my.service",
+	}, map[string]string{}, importConfig{
+		controlPlaneID: &cpID,
+		importValues:   map[string]*string{"id": &id},
+	}, []string{})
+
+	require.Contains(t, result, `resource "konnect_gateway_service" "my_service" {`)
+	require.Contains(t, result, "  to = konnect_gateway_service.my_service\n")
+}
+
+func TestQuote(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    any
+		expected string
+	}{
+		{"empty", "", `""`},
+		{"plain", "value", `"value"`},
+		{"double quotes", `say "hi"`, `"say \"hi\""`},
+		{"backslash", `~/\d+$`, `"~/\\d+$"`},
+		{"escaped quote", `a\"b`, `"a\\\"b"`},
+		{"templates", "${foo} %{bar}", `"$${foo} %%{bar}"`},
+		{"already doubled template", "$${foo}", `"$$${foo}"`},
+		{"lone template characters", "$ % {}", `"$ % {}"`},
+		{"multi-line", "\\d \"x\"\n${foo} %{bar}\n", "\n<<EOF\n\\d \"x\"\n$${foo} %%{bar}\nEOF\n"},
+		{"bool", true, "true"},
+		{"number", float64(80), "80"},
+		{"nil", nil, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.expected, quote(tt.input))
+		})
+	}
+}
+
+// Compares the exact text, because an attribute value must start on the same line as its key
+func TestMultilineAttribute(t *testing.T) {
+	result := generateResource("gateway_certificate", "my-cert", map[string]any{
+		"cert": "line 1\nline 2\n",
+		"key":  "single line",
+	}, map[string]string{}, importConfig{}, []string{})
+
+	require.Contains(t, result, "  cert = <<EOF\nline 1\nline 2\nEOF\n")
+	require.Contains(t, result, "  key = \"single line\"\n")
+}
+
 func TestCustomPlugin(t *testing.T) {
 	jsonInput := `{
 		"name": "my-header",
