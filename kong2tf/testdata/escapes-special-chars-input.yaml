@@ -1,0 +1,32 @@
+services:
+  - name: my.service
+    host: example.com
+    plugins:
+      - name: opentelemetry
+        config:
+          resource_attributes:
+            service.name: my-service
+    routes:
+      - name: my.route
+        paths:
+          - ~/orders/(?<id>\d+)$
+        plugins:
+          - name: request-transformer
+            config:
+              add:
+                headers:
+                  - 'x-literal:"${foo}" %{bar} C:\temp'
+          - name: pre-function
+            config:
+              access:
+                - |
+                  local id = ngx.re.match(ngx.var.uri, "\\d+")
+                  kong.log("${id} %{id}")
+consumers:
+  - username: alice@example.com
+    groups:
+      - name: gold.tier
+    acls:
+      - group: internal
+consumer_groups:
+  - name: gold.tier

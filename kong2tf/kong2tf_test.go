@@ -197,6 +197,12 @@ func Test_convertKongGatewayToTerraform(t *testing.T) {
 			outputFilename: "handles-unsupported-chars-expected.tf",
 			wantErr:        false,
 		},
+		{
+			name:           "escapes-special-chars",
+			inputFilename:  "escapes-special-chars-input.yaml",
+			outputFilename: "escapes-special-chars-output-expected.tf",
+			wantErr:        false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
